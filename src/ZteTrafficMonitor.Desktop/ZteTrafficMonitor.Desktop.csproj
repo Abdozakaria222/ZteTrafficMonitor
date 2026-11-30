@@ -12,6 +12,8 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WFO0003: DPI awareness is declared in app.manifest on purpose (this is a WPF app; WinForms only hosts the tray icon). -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

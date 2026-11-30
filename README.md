@@ -1,5 +1,7 @@
 # ZTE Traffic Monitor
 
+[![build](https://github.com/Abdozakaria222/ZteTrafficMonitor/actions/workflows/build.yml/badge.svg)](https://github.com/Abdozakaria222/ZteTrafficMonitor/actions/workflows/build.yml)
+
 Internet usage monitoring and monthly traffic accounting for the **ZTE ZXHN H188A V6.0** router
 (WE / Telecom Egypt, default address `192.168.1.1`) on Windows 10/11.
 

@@ -41,6 +41,18 @@ jobs:
         shell: cmd
         run: Publish.bat --skip-tests
 
+      - name: Smoke test (opens every page with simulated data)
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          $env:ZTM_DATA_DIR = Join-Path $env:RUNNER_TEMP 'ztm-smoke'
+          $p = Start-Process -FilePath 'release\ZteTrafficMonitor-win-x64\app\ZteTrafficMonitor.exe' -ArgumentList '--smoke-test' -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'Smoke test timed out' }
+          $report = Join-Path $env:ZTM_DATA_DIR 'smoke-test.txt'
+          if (Test-Path $report) { Get-Content $report } else { Write-Host 'No smoke-test.txt was written.' }
+          if ($p.ExitCode -ne 0) { throw "Smoke test failed (exit code $($p.ExitCode))" }
+
       - name: Upload release zip
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v5

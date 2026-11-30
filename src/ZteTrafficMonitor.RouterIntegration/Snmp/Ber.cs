@@ -228,7 +228,7 @@ internal static class Ber
         ulong arc = 0;
         for (var i = 1; i < value.Length; i++)
         {
-            arc = (arc << 7) | (ulong)(value[i] & 0x7F);
+            arc = (arc << 7) | (byte)(value[i] & 0x7F);
             if ((value[i] & 0x80) == 0)
             {
                 parts.Add(arc);

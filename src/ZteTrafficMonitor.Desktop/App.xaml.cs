@@ -25,6 +25,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.Any(a => string.Equals(a, "--smoke-test", StringComparison.OrdinalIgnoreCase)))
+        {
+            SmokeTest.Run(this);
+            return;
+        }
+
         var trayOnly = e.Args.Any(a => string.Equals(a, "--tray", StringComparison.OrdinalIgnoreCase));
         var simulation = e.Args.Any(a => string.Equals(a, "--simulation", StringComparison.OrdinalIgnoreCase));
 
