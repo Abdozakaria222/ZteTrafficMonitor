@@ -149,8 +149,9 @@ public static partial class FieldSemantics
         var v = value.Trim().ToLowerInvariant();
         return v switch
         {
-            "1" or "true" or "yes" or "up" or "online" or "connected" or "active" or "on" => true,
-            "0" or "false" or "no" or "down" or "offline" or "disconnected" or "inactive" or "off" => false,
+            "1" or "true" or "yes" or "up" or "online" or "connected" or "active" or "on" or "linkup" or "link up" => true,
+            "0" or "false" or "no" or "down" or "offline" or "disconnected" or "inactive" or "off" or "nolink" or "no link"
+                or "linkdown" or "link down" or "unplugged" or "notpresent" => false,
             _ => null,
         };
     }

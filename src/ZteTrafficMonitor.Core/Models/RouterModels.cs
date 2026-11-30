@@ -44,7 +44,8 @@ public sealed record WanStatus(
     string? ConnectionName,
     string? ExternalIPv4,
     long? ConnectionUptimeSeconds,
-    string? Detail);
+    string? Detail,
+    string? Uplink = null);
 
 /// <summary>Everything collected from all data sources in one polling cycle.</summary>
 public sealed class RouterSnapshot

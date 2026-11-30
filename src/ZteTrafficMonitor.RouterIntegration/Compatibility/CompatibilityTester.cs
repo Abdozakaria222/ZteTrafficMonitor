@@ -327,10 +327,19 @@ public sealed class CompatibilityTester
             }
             else
             {
+                var idlePorts = snapshots.SelectMany(x => x.Notes).Where(n => n.StartsWith("WAN interface", StringComparison.Ordinal)).Distinct().ToList();
+                var uplinkText = snapshots.Select(x => x.Wan).LastOrDefault(w => w?.Connected == true)?.Uplink;
+                var evidence = !loggedIn
+                    ? "Requires login."
+                    : uplinkText == "DSL"
+                        ? "The internet comes over the DSL line. On this firmware the DSL pages show line rates, noise margins and error counters, and the WAN connection page shows addresses and uptime - none of them has byte counters."
+                          + (idlePorts.Count > 0 ? " The Ethernet WAN port does have byte counters, but nothing is connected to it, so it carries no internet traffic." : string.Empty)
+                        : idlePorts.Count > 0
+                            ? "The only WAN byte counters belong to a WAN port without link: " + string.Join(" ", idlePorts)
+                            : "None of the discovered pages returned WAN byte counters.";
                 Add("wan.counters.web", "WAN traffic counters (router web interface)",
                     loggedIn ? CapabilityStatus.NotSupported : CapabilityStatus.NotTested,
-                    "Interface status page byte counters",
-                    loggedIn ? "None of the discovered pages returned WAN byte counters." : "Requires login.");
+                    "Interface status page byte counters", evidence);
             }
 
             if (upnpWan is not null)
@@ -394,7 +403,9 @@ public sealed class CompatibilityTester
             Add("wan.status", "Internet connection status",
                 last.Wan is not null ? CapabilityStatus.FullySupported : CapabilityStatus.RequiresAlternativeMethod,
                 last.Wan is not null ? "Router WAN status" : "TCP probe from this PC",
-                last.Wan is not null ? $"WAN '{last.Wan.ConnectionName}': {last.Wan.Detail}." : "The router did not expose WAN status; internet reachability will be probed from this PC (TCP handshake to 1.1.1.1:443).");
+                last.Wan is not null
+                    ? $"WAN '{last.Wan.ConnectionName}'" + (last.Wan.Uplink is null ? string.Empty : $" over {last.Wan.Uplink}") + $": {last.Wan.Detail}."
+                    : "The router did not expose WAN status; internet reachability will be probed from this PC (TCP handshake to 1.1.1.1:443).");
 
             // ------------------------------------------------------------ 8. LAN/WLAN interface counters
             var lanSeries = series.Values.Where(x => x.Meta.Kind == CounterKind.LanPort).ToList();
@@ -568,7 +579,9 @@ public sealed class CompatibilityTester
 
         if (!hasWan)
         {
-            report.Recommendations.Add("No WAN counter was found. If you are comfortable doing so, enable UPnP in the router's settings yourself and run this diagnostic again (this application never changes router settings).");
+            report.Recommendations.Add("No WAN counter was found. The router's UPnP service (on ZTE consoles of this generation usually under Local Network > UPnP) normally reports the "
+                                       + "internet byte counters. UPnP also lets devices on your network open ports automatically; if you are comfortable with that, enable it yourself and run "
+                                       + "this diagnostic again (this application never changes router settings).");
         }
 
         if (!hasDeviceCounters)

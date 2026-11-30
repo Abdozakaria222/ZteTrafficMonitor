@@ -133,6 +133,62 @@ public class ZteResponseParserTests
         Assert.Equal("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", ZteSession.Sha256Hex("a" + "bc"));
     }
 
+    // Shapes returned by the H188A V6 (field names from the diagnostic; values invented).
+    private const string LanPortsXml = """
+        <ajax_response_xml_root>
+        <IF_ERRORSTR>SUCC</IF_ERRORSTR>
+        <OBJ_ETH_ID>
+        <Instance>
+        <ParaName>_InstID</ParaName><ParaValue>DEV.ETH.IF1</ParaValue>
+        <ParaName>AliasName</ParaName><ParaValue>LAN1</ParaValue>
+        <ParaName>MACAddress</ParaName><ParaValue>34:5a:12:00:00:01</ParaValue>
+        <ParaName>Status</ParaName><ParaValue>Up</ParaValue>
+        <ParaName>LinkSpeed</ParaName><ParaValue>1000</ParaValue>
+        <ParaName>LinkDuplex</ParaName><ParaValue>Full</ParaValue>
+        <ParaName>BytesReceived</ParaName><ParaValue>123456</ParaValue>
+        <ParaName>BytesSent</ParaName><ParaValue>654321</ParaValue>
+        </Instance>
+        </OBJ_ETH_ID>
+        </ajax_response_xml_root>
+        """;
+
+    [Fact]
+    public void PortTablesWithOnlyAPortMacAreCountersNotDevices()
+    {
+        var profile = new ZteProfile();
+        var doc = ZteResponseParser.Parse(LanPortsXml);
+        ZteDiscovery.Classify(new EndpointInventoryItem(), doc, "menuData", "eth_lanstatus_lua.lua", "localNetStatus", profile);
+        Assert.DoesNotContain(profile.Endpoints, e => e.Purpose == EndpointPurpose.Devices);
+        Assert.Contains(profile.Endpoints, e => e.Purpose == EndpointPurpose.LanCounters);
+
+        var wanProfile = new ZteProfile();
+        ZteDiscovery.Classify(new EndpointInventoryItem(), doc, "menuData", "eth_interface_status_lua.lua", "ethWanStatus", wanProfile);
+        Assert.DoesNotContain(wanProfile.Endpoints, e => e.Purpose == EndpointPurpose.Devices);
+        var wan = Assert.Single(wanProfile.Endpoints, e => e.Purpose == EndpointPurpose.WanCounters);
+        Assert.False(wan.LanSide);
+    }
+
+    [Theory]
+    [InlineData("wan_internet_lua.lua&TypeUplink=1&pageType=1", "dslWanStatus", "DSL")]
+    [InlineData("wan_internet_lua.lua&TypeUplink=2&pageType=1", "ethWanStatus", "Ethernet")]
+    [InlineData("wwan_mobile_status_lua.lua", "wan3gStatus", "Mobile")]
+    [InlineData("devmgr_statusmgr_lua.lua", "statusMgr", null)]
+    public void WanStatusPagesNameTheirUplink(string tag, string view, string? expected) =>
+        Assert.Equal(expected, ZteWebSource.UplinkOf(tag, view));
+
+    [Fact]
+    public void TheSameDeviceListedOnTwoPagesIsOneDevice()
+    {
+        var list = new List<ZteTrafficMonitor.Core.Models.DeviceObservation>();
+        ZteWebSource.AddOrMerge(list, new ZteTrafficMonitor.Core.Models.DeviceObservation("aa:bb:cc:00:11:22", null, Array.Empty<string>(), "phone", ConnectionType.Wifi, null, true));
+        ZteWebSource.AddOrMerge(list, new ZteTrafficMonitor.Core.Models.DeviceObservation("aa:bb:cc:00:11:22", "192.168.1.5", new[] { "fe80::1" }, null, ConnectionType.Wifi5, "SSID5", true));
+        var d = Assert.Single(list);
+        Assert.Equal("192.168.1.5", d.IPv4);
+        Assert.Equal("phone", d.HostName);
+        Assert.Equal(ConnectionType.Wifi5, d.Connection);
+        Assert.Single(d.IPv6);
+    }
+
     [Fact]
     public void ClassifiesWanCountersAndDevices()
     {

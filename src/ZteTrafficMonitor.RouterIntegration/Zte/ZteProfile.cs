@@ -72,6 +72,16 @@ public sealed class ZteProfile
 {
     public const string SettingsKey = "router.zte.profile";
 
+    /// <summary>
+    /// Version of the rules that turned discovered pages into endpoint uses. A profile made by
+    /// older rules is discovered again automatically (version 2: interface tables with only a
+    /// port MAC are counters, not connected devices).
+    /// </summary>
+    public const int CurrentClassifierVersion = 2;
+
+    /// <summary>Profiles saved before this field existed read as version 1.</summary>
+    public int ClassifierVersion { get; set; } = 1;
+
     public string UiFamily { get; set; } = "unknown";
 
     public string? FirmwareVersion { get; set; }

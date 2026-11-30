@@ -95,7 +95,7 @@ public sealed partial class ZteWebSource : IDataSource
             snapshot.Authenticated = true;
 
             var profile = _loadProfile();
-            if (profile is null || profile.Endpoints.Count == 0 || NeedsRediscovery())
+            if (profile is null || profile.Endpoints.Count == 0 || profile.ClassifierVersion < ZteProfile.CurrentClassifierVersion || NeedsRediscovery())
             {
                 profile = await DiscoverAsync(ct).ConfigureAwait(false);
                 if (profile is null || profile.Endpoints.Count == 0)
@@ -294,7 +294,7 @@ public sealed partial class ZteWebSource : IDataSource
                 break;
 
             case EndpointPurpose.WanStatus:
-                MapWanStatus(instances, snapshot);
+                MapWanStatus(instances, snapshot, UplinkOf(use.Tag, use.View));
                 break;
 
             case EndpointPurpose.WanCounters:
@@ -309,7 +309,34 @@ public sealed partial class ZteWebSource : IDataSource
         }
     }
 
-    private static void MapWanStatus(List<ZteInstance> instances, RouterSnapshot snapshot)
+    /// <summary>Which physical uplink a WAN status page describes (classic consoles name it in the tag or view).</summary>
+    public static string? UplinkOf(string tag, string? view)
+    {
+        var text = tag + " " + view;
+        if (text.Contains("TypeUplink=1", StringComparison.OrdinalIgnoreCase) || text.Contains("dsl", StringComparison.OrdinalIgnoreCase))
+        {
+            return "DSL";
+        }
+
+        if (text.Contains("TypeUplink=2", StringComparison.OrdinalIgnoreCase) || text.Contains("ethWan", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Ethernet";
+        }
+
+        if (text.Contains("wan3g", StringComparison.OrdinalIgnoreCase) || text.Contains("wwan", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Mobile";
+        }
+
+        if (text.Contains("pon", StringComparison.OrdinalIgnoreCase))
+        {
+            return "PON";
+        }
+
+        return null;
+    }
+
+    private static void MapWanStatus(List<ZteInstance> instances, RouterSnapshot snapshot, string? uplink)
     {
         WanStatus? best = null;
         foreach (var inst in instances)
@@ -329,14 +356,17 @@ public sealed partial class ZteWebSource : IDataSource
                 inst.Get(FieldSemantics.WanNameFields),
                 inst.Get(FieldSemantics.WanIpFields),
                 FieldSemantics.ParseDurationSeconds(inst.Get(FieldSemantics.WanUptimeFields)),
-                statusText);
+                statusText,
+                uplink);
             if (best is null || (connected && best.Connected != true))
             {
                 best = candidate;
             }
         }
 
-        if (best is not null)
+        // Several uplinks (DSL, Ethernet WAN, mobile) have their own status page; a connected
+        // one is never replaced by an idle one that happens to be read later.
+        if (best is not null && (snapshot.Wan is null || (best.Connected == true && snapshot.Wan.Connected != true)))
         {
             snapshot.Wan = best;
         }
@@ -361,6 +391,13 @@ public sealed partial class ZteWebSource : IDataSource
             }
 
             var label = (use.InstanceKeyField is null ? null : inst.Get(use.InstanceKeyField)) ?? ("#" + (i + 1));
+            if (kind == CounterKind.Wan && FieldSemantics.ParseOnline(inst.Get(FieldSemantics.StatusFields)) == false)
+            {
+                // An unplugged WAN port (for example the Ethernet WAN port while the internet comes
+                // over the DSL line) carries no internet traffic: its counters are not used.
+                snapshot.Notes.Add("WAN interface " + label + " (" + use.Tag + ") has no link; its counters are not used as internet traffic.");
+                continue;
+            }
             var prefix = kind switch
             {
                 CounterKind.Wan => "wan:web:",
@@ -377,6 +414,42 @@ public sealed partial class ZteWebSource : IDataSource
                 Bits(use, down, up),
                 Origin: "ZTE web " + use.Tag));
         }
+    }
+
+    /// <summary>
+    /// Several pages list the same device (per-SSID list, home page list); one MAC is one device,
+    /// so the observations are merged instead of being counted twice.
+    /// </summary>
+    public static void AddOrMerge(List<DeviceObservation> devices, DeviceObservation observation)
+    {
+        var index = devices.FindIndex(d => string.Equals(d.Mac, observation.Mac, StringComparison.Ordinal));
+        if (index < 0)
+        {
+            devices.Add(observation);
+            return;
+        }
+
+        var e = devices[index];
+        var connection = e.Connection;
+        if (connection == ConnectionType.Unknown
+            || (connection == ConnectionType.Wifi && observation.Connection is ConnectionType.Wifi24 or ConnectionType.Wifi5))
+        {
+            connection = observation.Connection;
+        }
+
+        devices[index] = e with
+        {
+            IPv4 = e.IPv4 ?? observation.IPv4,
+            IPv6 = e.IPv6.Concat(observation.IPv6).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            HostName = string.IsNullOrWhiteSpace(e.HostName) ? observation.HostName : e.HostName,
+            Connection = connection,
+            InterfaceName = e.InterfaceName ?? observation.InterfaceName,
+            Online = e.Online || observation.Online,
+            OnlineSeconds = e.OnlineSeconds ?? observation.OnlineSeconds,
+            DownloadRateBytesPerSecond = e.DownloadRateBytesPerSecond ?? observation.DownloadRateBytesPerSecond,
+            UploadRateBytesPerSecond = e.UploadRateBytesPerSecond ?? observation.UploadRateBytesPerSecond,
+            RouterDeviceType = e.RouterDeviceType ?? observation.RouterDeviceType,
+        };
     }
 
     private void MapDevices(ZteEndpointUse use, List<ZteInstance> instances, RouterSnapshot snapshot)
@@ -432,7 +505,7 @@ public sealed partial class ZteWebSource : IDataSource
                 upRate,
                 inst.Get("IconType", "DevType", "DeviceType", "device_type"),
                 "ZTE web " + use.Tag);
-            snapshot.Devices.Add(observation);
+            AddOrMerge(snapshot.Devices, observation);
 
             var (down, up) = ReadDirection(use, inst);
             if (online && (down is not null || up is not null))

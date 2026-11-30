@@ -123,6 +123,7 @@ public sealed partial class ZteDiscovery
     {
         var result = new DiscoveryResult();
         result.Profile.UiFamily = session.UiFamily;
+        result.Profile.ClassifierVersion = ZteProfile.CurrentClassifierVersion;
         var budget = MaxDataRequests;
         var fetchedData = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -464,8 +465,16 @@ public sealed partial class ZteDiscovery
 
             var mac = FieldSemantics.FindField(fields, FieldSemantics.MacFields);
             var macValid = mac is not null && instances.Any(i => Core.MacAddress.Normalize(i.Get(mac)) is not null);
-            var downRateField = macValid ? FieldSemantics.FindField(fields, DownRateNames) : null;
-            var upRateField = macValid ? FieldSemantics.FindField(fields, UpRateNames) : null;
+
+            // A client list names its devices (IP address or host name). Interface tables (LAN
+            // ports, the Ethernet WAN port) also carry a MAC address - the port's own - but no
+            // client identity: on the H188A V6 they were wrongly listed as connected devices.
+            var clientIdentity = FieldSemantics.HasAny(fields, FieldSemantics.IPv4Fields)
+                                 || FieldSemantics.HasAny(fields, FieldSemantics.IPv6Fields)
+                                 || FieldSemantics.HasAny(fields, FieldSemantics.HostNameFields);
+            var isClientList = macValid && clientIdentity;
+            var downRateField = isClientList ? FieldSemantics.FindField(fields, DownRateNames) : null;
+            var upRateField = isClientList ? FieldSemantics.FindField(fields, UpRateNames) : null;
 
             void AddUse(EndpointPurpose purpose, bool lanSide)
             {
@@ -495,7 +504,7 @@ public sealed partial class ZteDiscovery
                 item.Purposes.Add(purpose + "(" + objectName + ")");
             }
 
-            if (macValid)
+            if (isClientList)
             {
                 AddUse(EndpointPurpose.Devices, lanSide: true);
             }
@@ -529,7 +538,7 @@ public sealed partial class ZteDiscovery
                 AddUse(EndpointPurpose.RouterUptime, lanSide: false);
             }
 
-            if (!macValid && FieldSemantics.HasAny(fields, FieldSemantics.WanStatusFields) && FieldSemantics.LooksLikeWan(context))
+            if (!isClientList && FieldSemantics.HasAny(fields, FieldSemantics.WanStatusFields) && FieldSemantics.LooksLikeWan(context))
             {
                 AddUse(EndpointPurpose.WanStatus, lanSide: false);
             }
