@@ -8,8 +8,11 @@
    file that might have slipped in, and creates `release\ZteTrafficMonitor-<version>-win-x64.zip`.
 4. Test the zip on a clean Windows PC: `Install.bat`, diagnostic, one day of collection,
    `Uninstall.bat` (keep history), reinstall (history must still be there).
-5. Push the source (`UploadToGitHub.bat`) and create a GitHub release with the zip attached.
-   The `build` workflow also produces the zip as an artifact for every push to `main`.
+5. Push the source (`UploadToGitHub.bat`). Every push to `main` builds, tests, runs the desktop
+   smoke test and stores the zip as a workflow artifact.
+6. Publish a GitHub release with the zip attached: either push a tag (`git tag v1.0.0`,
+   `git push origin v1.0.0`) or open **Actions -> build -> Run workflow**, tick
+   **Publish a GitHub release** and run it. The tag name comes from the version in step 1.
 
 Checklist before publishing:
 
