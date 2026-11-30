@@ -60,6 +60,38 @@ public class ZteResponseParserTests
     }
 
     [Fact]
+    public void RecognisesTheLoginForm()
+    {
+        const string page = "<html><input type=\"text\" id=\"Frm_Username\" name=\"Frm_Username\"/>"
+                            + "<input type=\"password\" id=\"Frm_Password\" name=\"Frm_Password\"/>"
+                            + "<script>var loadAllowAddr = \"/?_type=loginData&_tag=login_token\";</script></html>";
+        Assert.True(ZteResponseParser.Parse(page).LooksLikeLoginPage);
+        Assert.True(ZteResponseParser.Parse(page).IsSessionTimeout);
+    }
+
+    [Fact]
+    public void TokenLoginPageWithoutFieldIdsIsALoginPage()
+    {
+        const string page = "<html><input type='password' name='pw'><script>$.get('/?_type=loginData&_tag=login_token');</script></html>";
+        Assert.True(ZteResponseParser.Parse(page).LooksLikeLoginPage);
+    }
+
+    [Fact]
+    public void ConsolePagesAfterLoginAreNotTheLoginPage()
+    {
+        // Shapes seen on the H188A V6 console after a successful login: password inputs (e.g. Wi-Fi
+        // key fields), session-timeout handling and logout code, but no login form.
+        const string console = "<html><script>var _sessionTmpToken = \"\\x31\";"
+                               + "function LogOff(){ $.post(\"/?_type=loginData&_tag=logout_entry\", {IF_LogOff:1}); }"
+                               + "if (x == \"SessionTimeout\") { top.location.href = top.location.href; }"
+                               + "$.get(\"/?_type=menuData&_tag=devmgr_statusmgr_lua.lua\");</script>"
+                               + "<input type=\"password\" id=\"Frm_KeyPassphrase\"/></html>";
+        var doc = ZteResponseParser.Parse(console);
+        Assert.False(doc.LooksLikeLoginPage);
+        Assert.False(doc.IsSessionTimeout);
+    }
+
+    [Fact]
     public void DetectsSessionTimeout()
     {
         var doc = ZteResponseParser.Parse("<ajax_response_xml_root><IF_ERRORSTR>SessionTimeout</IF_ERRORSTR></ajax_response_xml_root>");
@@ -225,6 +257,15 @@ public class ZteResponseParserTests
     [InlineData("accessdev_landevs_lua.lua")]
     [InlineData("vue_client_data")]
     public void StatusEndpointsAreAllowed(string name) => Assert.False(ZteDiscovery.IsUnsafe(name));
+
+    [Fact]
+    public void ViewsTheConsoleLinksToComeBeforeGuessedOnes()
+    {
+        const string html = "<a menupage=\"ethWanStatus\"></a><script>var x = \"wlanBasicInfo\";"
+                            + " $.get('?_type=menuView&_tag=statusMgr&Menu3Location=0');</script>";
+        Assert.Equal(new[] { "statusMgr", "ethWanStatus" }, ZteDiscovery.ExtractLinkedViews(new[] { html }));
+        Assert.Equal(new[] { "statusMgr", "ethWanStatus", "wlanBasicInfo" }, ZteDiscovery.ExtractViews(new[] { html }));
+    }
 }
 
 public class FieldSemanticsTests

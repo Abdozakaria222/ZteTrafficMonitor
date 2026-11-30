@@ -86,8 +86,24 @@ public static partial class ZteResponseParser
     [GeneratedRegex(@"<IF_ERRORSTR>(?<v>.*?)</IF_ERRORSTR>", RegexOptions.Singleline)]
     private static partial Regex ErrorStr();
 
-    [GeneratedRegex(@"(?i)(type\s*=\s*[""']password[""']|Frm_Password|login_entry|loginsceneData|id\s*=\s*[""']Frm_Username)")]
-    private static partial Regex LoginMarkers();
+    [GeneratedRegex(@"(?i)\bid\s*=\s*[""']?Frm_Username\b")]
+    private static partial Regex UsernameField();
+
+    [GeneratedRegex(@"(?i)\bid\s*=\s*[""']?Frm_Password\b")]
+    private static partial Regex PasswordField();
+
+    [GeneratedRegex(@"(?i)type\s*=\s*[""']?password\b")]
+    private static partial Regex PasswordInput();
+
+    /// <summary>
+    /// True only for the router's login form itself. The console pages shown after a successful
+    /// login also contain password inputs, "SessionTimeout" handling and logout code, so those
+    /// alone must not count (on the H188A V6 they did, and made a working login look refused).
+    /// </summary>
+    public static bool IsLoginPage(string html) =>
+        (UsernameField().IsMatch(html) && PasswordField().IsMatch(html))
+        || (html.Contains("_tag=login_token", StringComparison.OrdinalIgnoreCase) && PasswordInput().IsMatch(html))
+        || (html.Contains("loginsceneData", StringComparison.OrdinalIgnoreCase) && html.Contains("password", StringComparison.OrdinalIgnoreCase));
 
     public static ZteDocument Parse(string? body)
     {
@@ -116,7 +132,7 @@ public static partial class ZteResponseParser
         if (trimmed.StartsWith('<'))
         {
             doc.Format = "html";
-            doc.LooksLikeLoginPage = LoginMarkers().IsMatch(trimmed) && trimmed.Contains("password", StringComparison.OrdinalIgnoreCase);
+            doc.LooksLikeLoginPage = IsLoginPage(trimmed);
             var err = ErrorStr().Match(trimmed);
             if (err.Success)
             {

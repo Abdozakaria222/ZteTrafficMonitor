@@ -164,7 +164,10 @@ public sealed partial class ZteDiscovery
         // 2) Classic menuView/menuData discovery.
         if (session.UiFamily != "vue")
         {
-            var views = new List<string>(KnownClassicViews);
+            // Views the console links to come first, then views seen on related firmwares,
+            // then view-like words from its scripts (guesses).
+            var views = ExtractLinkedViews(sources);
+            views.AddRange(KnownClassicViews);
             views.AddRange(ExtractViews(sources));
             var viewCount = 0;
             foreach (var view in views.Distinct(StringComparer.OrdinalIgnoreCase))
@@ -307,28 +310,54 @@ public sealed partial class ZteDiscovery
         }
     }
 
-    public static IEnumerable<string> ExtractViews(IEnumerable<string> sources)
+    /// <summary>Views the console links to explicitly (menuView URLs and menupage attributes).</summary>
+    public static List<string> ExtractLinkedViews(IEnumerable<string> sources)
     {
-        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ordered = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var text in sources)
         {
             foreach (Match m in MenuViewRef().Matches(text))
             {
-                set.Add(m.Groups["v"].Value);
+                if (seen.Add(m.Groups["v"].Value))
+                {
+                    ordered.Add(m.Groups["v"].Value);
+                }
             }
 
             foreach (Match m in MenuPageAttr().Matches(text))
             {
-                set.Add(m.Groups["v"].Value);
-            }
-
-            foreach (Match m in ViewLikeWord().Matches(text))
-            {
-                set.Add(m.Groups["v"].Value);
+                if (seen.Add(m.Groups["v"].Value))
+                {
+                    ordered.Add(m.Groups["v"].Value);
+                }
             }
         }
 
-        return set;
+        return ordered;
+    }
+
+    /// <summary>
+    /// View names the console references: explicit links first, then view-like words found in
+    /// its scripts (guesses).
+    /// </summary>
+    public static IEnumerable<string> ExtractViews(IEnumerable<string> sources)
+    {
+        var texts = sources.ToList();
+        var ordered = ExtractLinkedViews(texts);
+        var seen = new HashSet<string>(ordered, StringComparer.OrdinalIgnoreCase);
+        foreach (var text in texts)
+        {
+            foreach (Match m in ViewLikeWord().Matches(text))
+            {
+                if (seen.Add(m.Groups["v"].Value))
+                {
+                    ordered.Add(m.Groups["v"].Value);
+                }
+            }
+        }
+
+        return ordered;
     }
 
     public static IEnumerable<string> ExtractVueTags(IEnumerable<string> sources)

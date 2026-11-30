@@ -640,9 +640,10 @@ public sealed partial class ZteSession : IDisposable
     }
 
     /// <summary>
-    /// A session counts as authenticated only when a protected status page answers with real
-    /// content. The landing page alone is not enough: on some firmwares it never shows the login
-    /// form in plain HTML, which earlier made a refused login look successful.
+    /// After the login POST the router's own page simply reloads; the session is authenticated
+    /// when the landing page has turned into the console (no login form, console data calls)
+    /// and a status view does not answer with the login form. Only the real login form counts
+    /// as "login page": console pages also contain password inputs and session-timeout code.
     /// </summary>
     public async Task<bool> VerifyLoggedInAsync(CancellationToken ct)
     {
@@ -660,8 +661,7 @@ public sealed partial class ZteSession : IDisposable
             SessionToken = tmp;
         }
 
-        var rootIsLogin = ZteResponseParser.Parse(body).LooksLikeLoginPage
-                          || body.Contains("Frm_Username", StringComparison.OrdinalIgnoreCase);
+        var rootIsLogin = ZteResponseParser.IsLoginPage(body);
 
         if (UiFamily == "vue")
         {
@@ -676,15 +676,23 @@ public sealed partial class ZteSession : IDisposable
 
         var (viewStatus, viewBody) = await GetViewAsync("statusMgr", ct).ConfigureAwait(false);
         var viewDoc = ZteResponseParser.Parse(viewBody);
-        TraceStep("verify: menuView statusMgr -> " + Describe(viewStatus, viewBody));
-        if (viewStatus < 400)
+        TraceStep("verify: menuView statusMgr -> " + Describe(viewStatus, viewBody) + "; markers: [" + string.Join(",", PageMarkers(viewBody)) + "]");
+        var viewIsLogin = viewStatus < 400 && viewDoc.LooksLikeLoginPage;
+
+        if (rootIsLogin || viewIsLogin)
         {
-            // The status page exists: it decides.
-            return viewBody.Length > 0 && !viewDoc.LooksLikeLoginPage && !viewDoc.IsSessionTimeout;
+            // The router still shows its login form: the session was not accepted.
+            return false;
         }
 
-        // No status page on this firmware: fall back to the landing page.
-        return !rootIsLogin;
+        if (body.Contains("menuData", StringComparison.OrdinalIgnoreCase))
+        {
+            // The landing page is the console itself (it loads its data pages via menuData).
+            return true;
+        }
+
+        // Neither the login form nor the console: the status view decides.
+        return viewStatus < 400 && viewBody.Length > 0 && !viewDoc.IsSessionTimeout;
     }
 
     /// <summary>Best-effort logout so the router's limited admin sessions are released.</summary>

@@ -30,7 +30,7 @@ public static class SmokeTest
             AppPaths.OverrideRoot(Path.Combine(Path.GetTempPath(), "ZteTrafficMonitor-smoke-test"));
         }
 
-        var log = new List<string>();
+        var log = new List<string> { AppInfo.ProductName + " " + AppInfo.BuildVersion };
         var failures = 0;
         app.DispatcherUnhandledException += (_, args) =>
         {

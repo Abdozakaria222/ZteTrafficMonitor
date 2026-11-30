@@ -18,6 +18,9 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      # Stamps the commit into the version shown by the app, the reports and Install.bat.
+      SourceRevisionId: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v5
 
