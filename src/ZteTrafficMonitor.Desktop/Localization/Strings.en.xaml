@@ -24,6 +24,7 @@
   <sys:String x:Key="Banner_CollectionProblem">Collection problem:</sys:String>
   <sys:String x:Key="Banner_ExitSimulation">Exit simulation</sys:String>
   <sys:String x:Key="Banner_NoCredentials">Router credentials are not configured yet.</sys:String>
+  <sys:String x:Key="Banner_CredentialUnreadable">The monitoring service cannot read the saved router password ({0}). Enter it again on the Router Configuration page and press Save.</sys:String>
   <sys:String x:Key="Banner_NoWanSource">No internet (WAN) counter has been found yet. Run the compatibility diagnostic on the Router Configuration page.</sys:String>
   <sys:String x:Key="Banner_OpenRouter">Router configuration</sys:String>
   <sys:String x:Key="Banner_ServiceMissing">The background monitoring service is not installed. Run Install.bat as administrator, or collect while this app is open.</sys:String>
@@ -325,6 +326,8 @@
   <sys:String x:Key="Router_CredsFailed">The password could not be saved:</sys:String>
   <sys:String x:Key="Router_CredsMissing">No password saved yet.</sys:String>
   <sys:String x:Key="Router_CredsSaved">A password is saved.</sys:String>
+  <sys:String x:Key="Router_CredsUnreadable">A password is saved, but the monitoring service cannot read it:</sys:String>
+  <sys:String x:Key="Router_CredsUserCopyFailed">The copy used by Test connection and the diagnostic could not be saved:</sys:String>
   <sys:String x:Key="Router_CredsSavedService">Settings saved. The password was handed to the monitoring service and stored encrypted.</sys:String>
   <sys:String x:Key="Router_CredsSavedUser">Settings saved. The password is stored encrypted for your Windows user.</sys:String>
   <sys:String x:Key="Router_Diagnostic">Compatibility diagnostic</sys:String>

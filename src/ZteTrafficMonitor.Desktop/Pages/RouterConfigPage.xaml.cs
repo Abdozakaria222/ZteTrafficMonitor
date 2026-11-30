@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -50,7 +51,10 @@ public partial class RouterConfigPage : UserControl, IPage
         var configured = serviceMode
             ? AppState.ServiceStatus?.CredentialsConfigured == true
             : CredentialVault.Exists(AppPaths.UserCredentialFile);
-        CredentialStateText.Text = configured ? Loc.T("Router_CredsSaved") : Loc.T("Router_CredsMissing");
+        var problem = serviceMode ? AppState.ServiceStatus?.CredentialProblem : null;
+        CredentialStateText.Text = !configured
+            ? Loc.T("Router_CredsMissing")
+            : problem is not null ? Loc.T("Router_CredsUnreadable") + " " + problem : Loc.T("Router_CredsSaved");
 
         var router = AppState.Store.GetRouter(AppState.Settings.Router.Host);
         ModelText.Text = Loc.T("Router_Model") + ": " + (router?.Model ?? "-") + "   " + Loc.T("Router_Hardware") + ": " + (router?.HardwareVersion ?? "-");
@@ -89,6 +93,19 @@ public partial class RouterConfigPage : UserControl, IPage
             {
                 var (ok, error) = await AppState.Service.CommandAsync(IpcCommands.SetCredentials, new SetCredentialsPayload { Username = creds.Username, Password = creds.Password });
                 message = ok ? Loc.T("Router_CredsSavedService") : Loc.T("Router_CredsFailed") + " " + error;
+
+                // Test connection and the diagnostic run in this window, so it keeps its own copy,
+                // encrypted for this Windows user only.
+                try
+                {
+                    CredentialVault.Save(creds, CredentialScope.CurrentUser, AppPaths.UserCredentialFile);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+                {
+                    message += " " + Loc.T("Router_CredsUserCopyFailed") + " " + ex.Message;
+                }
+
+                AppState.ServiceStatus = await AppState.Service.GetStatusAsync() ?? AppState.ServiceStatus;
             }
             else
             {
@@ -127,6 +144,36 @@ public partial class RouterConfigPage : UserControl, IPage
         return CredentialVault.Load(CredentialScope.CurrentUser, AppPaths.UserCredentialFile);
     }
 
+    /// <summary>
+    /// Writes the result of "Test connection" to the diagnostics folder so it can be shared. It
+    /// holds HTTP statuses, response formats and page markers only: no password, token or cookie value.
+    /// </summary>
+    private static string? SaveLoginTest(string host, bool https, string family, LoginOutcome result, System.Collections.Generic.List<string> trace)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.DiagnosticsDir);
+            var path = Path.Combine(AppPaths.DiagnosticsDir, "login-test-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + ".txt");
+            var lines = new System.Collections.Generic.List<string>
+            {
+                AppInfo.ProductName + " " + AppInfo.Version + " - Test connection",
+                "Time: " + DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", System.Globalization.CultureInfo.InvariantCulture),
+                "Router: " + (https ? "https://" : "http://") + host,
+                "Web console: " + family,
+                "Result: " + (result.Success ? "logged in" : "not logged in") + " - " + Core.Logging.Redactor.RedactSecrets(result.Message),
+                string.Empty,
+                "Login trace (no passwords, tokens or cookie values):",
+            };
+            lines.AddRange(trace.Select(t => "  " + Core.Logging.Redactor.RedactSecrets(t)));
+            File.WriteAllLines(path, lines);
+            return path;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     private void Log(string line)
     {
         LogBox.AppendText(DateTime.Now.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + "  " + line + Environment.NewLine);
@@ -160,15 +207,28 @@ public partial class RouterConfigPage : UserControl, IPage
                 using var session = new ZteSession(new ZteSessionOptions { Host = host, UseHttps = https });
                 var family = await session.DetectFamilyAsync(CancellationToken.None);
                 var result = await session.LoginAsync(creds.Username, creds.Password, CancellationToken.None);
+                var trace = session.LoginTrace.ToList();
                 if (result.Success)
                 {
                     await session.LogoutAsync(CancellationToken.None);
                 }
 
-                return (family, result);
+                return (family, result, trace);
             });
             Log(Loc.T("Router_Console") + ": " + outcome.family);
             Log((outcome.result.Success ? "✓ " : "✗ ") + outcome.result.Message);
+
+            // The step-by-step trace has no password, token or cookie values (see ZteSession.Describe).
+            foreach (var step in outcome.trace)
+            {
+                Log("    " + step);
+            }
+
+            var saved = SaveLoginTest(host, https, outcome.family, outcome.result, outcome.trace);
+            if (saved is not null)
+            {
+                Log(Loc.T("Router_ReportSaved") + " " + saved);
+            }
         }
         catch (Exception ex)
         {

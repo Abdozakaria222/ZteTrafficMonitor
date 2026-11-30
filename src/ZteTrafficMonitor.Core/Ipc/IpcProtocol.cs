@@ -86,6 +86,9 @@ public sealed class ServiceStatusDto
 
     public bool CredentialsConfigured { get; set; }
 
+    /// <summary>Why a saved password cannot be used (unreadable file, decryption failure); null when fine.</summary>
+    public string? CredentialProblem { get; set; }
+
     public int ConsecutiveFailures { get; set; }
 
     public long? RouterUptimeSeconds { get; set; }

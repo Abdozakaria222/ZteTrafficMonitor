@@ -15,7 +15,9 @@
     DPAPI, folder readable only by SYSTEM, Administrators and the service's own account
     (`NT SERVICE\ZteTrafficMonitor`);
   - portable mode / `ZteDiag --save-credentials`: `%LOCALAPPDATA%\ZteTrafficMonitor\router.user.cred`,
-    current-user DPAPI.
+    current-user DPAPI. With the service installed, the dashboard keeps this current-user copy
+    as well, because *Test connection* and the diagnostic run in the dashboard;
+    *Remove saved password* deletes both copies.
 - The desktop app hands a new password to the service over a local named pipe that rejects
   network clients; the password is never written to settings, the database, logs, reports or
   diagnostic files. Logs pass through a redactor that removes password, token and Wi-Fi key fields.

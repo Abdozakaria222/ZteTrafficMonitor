@@ -161,6 +161,7 @@ public sealed class IpcServerWorker : BackgroundService
             {
                 var status = _runtime.Collector.Status.GetStatus();
                 status.CredentialsConfigured = CredentialVault.Exists(AppPaths.MachineCredentialFile);
+                status.CredentialProblem = status.CredentialsConfigured ? _runtime.CredentialProblem : null;
                 return IpcResponse.Success(status);
             }
 

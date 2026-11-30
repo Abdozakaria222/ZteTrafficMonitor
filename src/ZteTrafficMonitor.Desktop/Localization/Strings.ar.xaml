@@ -24,6 +24,7 @@
   <sys:String x:Key="Banner_CollectionProblem">مشكلة في التجميع:</sys:String>
   <sys:String x:Key="Banner_ExitSimulation">الخروج من المحاكاة</sys:String>
   <sys:String x:Key="Banner_NoCredentials">بيانات دخول الراوتر لم تُضبط بعد.</sys:String>
+  <sys:String x:Key="Banner_CredentialUnreadable">خدمة المراقبة لا تستطيع قراءة كلمة مرور الراوتر المحفوظة ({0}). أدخلها مرة أخرى في صفحة إعدادات الراوتر واضغط حفظ.</sys:String>
   <sys:String x:Key="Banner_NoWanSource">لم يتم العثور على عداد للإنترنت (WAN) بعد. شغّل فحص التوافق من صفحة إعدادات الراوتر.</sys:String>
   <sys:String x:Key="Banner_OpenRouter">إعدادات الراوتر</sys:String>
   <sys:String x:Key="Banner_ServiceMissing">خدمة المراقبة في الخلفية غير مثبتة. شغّل Install.bat كمسؤول، أو اجمع البيانات أثناء فتح التطبيق.</sys:String>
@@ -325,6 +326,8 @@
   <sys:String x:Key="Router_CredsFailed">تعذر حفظ كلمة المرور:</sys:String>
   <sys:String x:Key="Router_CredsMissing">لا توجد كلمة مرور محفوظة بعد.</sys:String>
   <sys:String x:Key="Router_CredsSaved">توجد كلمة مرور محفوظة.</sys:String>
+  <sys:String x:Key="Router_CredsUnreadable">توجد كلمة مرور محفوظة، لكن خدمة المراقبة لا تستطيع قراءتها:</sys:String>
+  <sys:String x:Key="Router_CredsUserCopyFailed">تعذر حفظ النسخة التي يستخدمها اختبار الاتصال والفحص:</sys:String>
   <sys:String x:Key="Router_CredsSavedService">تم الحفظ. تم تسليم كلمة المرور لخدمة المراقبة وحفظها مشفرة.</sys:String>
   <sys:String x:Key="Router_CredsSavedUser">تم الحفظ. كلمة المرور محفوظة مشفرة لمستخدم ويندوز الحالي.</sys:String>
   <sys:String x:Key="Router_Diagnostic">فحص التوافق</sys:String>

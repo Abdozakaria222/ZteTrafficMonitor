@@ -371,15 +371,25 @@ public sealed partial class ZteSession : IDisposable
                        || rootBody.Contains("login_token_json", StringComparison.OrdinalIgnoreCase)
                        || rootBody.Contains("loginsceneData", StringComparison.OrdinalIgnoreCase);
         LoginOutcome outcome = new() { Family = UiFamily, Message = "No login method could be performed." };
+        var attempts = new List<string>();
+        var decisive = false;
         foreach (var method in vueFirst ? new[] { "vue", "classic" } : new[] { "classic", "vue" })
         {
             outcome = method == "vue"
                 ? await LoginVueAsync(username, password, tmpToken, ct).ConfigureAwait(false)
                 : await LoginClassicAsync(username, password, tmpToken, ct).ConfigureAwait(false);
+            attempts.Add(method + " login: " + outcome.Message);
             if (outcome.Success || outcome.WrongCredentials || outcome.MaxSessionsReached || outcome.LockedForSeconds is > 0)
             {
+                decisive = true;
                 break;
             }
+        }
+
+        if (!decisive && attempts.Count > 1)
+        {
+            // Neither method worked: report both, the one the landing page uses first.
+            outcome = new LoginOutcome { Family = UiFamily, Message = string.Join(" | ", attempts) };
         }
 
         if (!outcome.Success && (outcome.WrongCredentials || outcome.LockedForSeconds is > 0))

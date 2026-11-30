@@ -41,6 +41,7 @@ public sealed class CollectorStatus
                 DatabaseOk = _status.DatabaseOk,
                 DatabaseError = _status.DatabaseError,
                 CredentialsConfigured = _status.CredentialsConfigured,
+                CredentialProblem = _status.CredentialProblem,
                 ConsecutiveFailures = _status.ConsecutiveFailures,
                 RouterUptimeSeconds = _status.RouterUptimeSeconds,
             };

@@ -263,6 +263,12 @@ public partial class MainWindow : Window
             action = Loc.T("Banner_OpenRouter");
             _bannerAction = "router";
         }
+        else if (s is not null && !string.IsNullOrEmpty(s.CredentialProblem))
+        {
+            text = Loc.F("Banner_CredentialUnreadable", s.CredentialProblem);
+            action = Loc.T("Banner_OpenRouter");
+            _bannerAction = "router";
+        }
         else if (s is not null && s.ConsecutiveFailures >= 3 && !string.IsNullOrEmpty(s.LastError))
         {
             text = Loc.T("Banner_CollectionProblem") + " " + s.LastError;

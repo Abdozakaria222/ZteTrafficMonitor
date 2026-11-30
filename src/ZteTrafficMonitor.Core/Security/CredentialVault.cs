@@ -51,8 +51,23 @@ public static class CredentialVault
             }
 
             var temp = filePath + ".tmp";
+            if (File.Exists(temp))
+            {
+                File.Delete(temp);
+            }
+
             File.WriteAllBytes(temp, protectedBytes);
-            File.Move(temp, filePath, overwrite: true);
+            try
+            {
+                File.Move(temp, filePath, overwrite: true);
+            }
+            catch (UnauthorizedAccessException) when (File.Exists(filePath))
+            {
+                // An older file whose own permissions do not allow replacing it. The folder's
+                // permissions still allow removing it, so the new file takes its place.
+                File.Delete(filePath);
+                File.Move(temp, filePath);
+            }
         }
         finally
         {

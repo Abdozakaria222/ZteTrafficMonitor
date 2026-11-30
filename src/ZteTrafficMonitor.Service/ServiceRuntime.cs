@@ -138,8 +138,18 @@ public sealed class ServiceRuntime
     public void SaveCredentials(RouterCredentials credentials)
     {
         CredentialVault.Save(credentials, CredentialScope.Machine, AppPaths.MachineCredentialFile);
+
+        // Read it back the way the collector will, so a file the service cannot use is reported
+        // to the user right away instead of failing silently later.
+        var check = LoadCredentials();
         Store.AddEvent("credentials", "Router credentials were updated (the password is never logged).");
         Collector.RequestRebuild();
+        if (check is null)
+        {
+            throw new InvalidOperationException("The password was saved but the service cannot read it back: " + (CredentialProblem ?? "unknown reason") + ".");
+        }
+
+        _logger.LogInformation("Router credentials saved; the service can read them.");
     }
 
     public void ClearCredentials()
