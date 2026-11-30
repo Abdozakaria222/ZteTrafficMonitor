@@ -70,6 +70,9 @@ public sealed class RouterSnapshot
 
     public List<DeviceObservation> Devices { get; } = new();
 
+    /// <summary>This PC's own adapters (IP address, cable or Wi-Fi); used when the router's list does not describe it.</summary>
+    public List<DeviceObservation> ThisPc { get; } = new();
+
     /// <summary>
     /// True when at least one complete device table was read. Only then may devices that are
     /// missing from the list be marked offline.

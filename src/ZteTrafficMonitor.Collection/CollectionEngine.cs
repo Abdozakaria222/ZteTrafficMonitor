@@ -162,7 +162,8 @@ public sealed class CollectionEngine
         {
             if (!observations.Any(o => string.Equals(MacAddress.Normalize(o.Mac), mac, StringComparison.Ordinal)))
             {
-                observations.Add(new DeviceObservation(mac, null, Array.Empty<string>(), Environment.MachineName, ConnectionType.Unknown, null, true, Origin: "this PC"));
+                var own = snapshot.ThisPc.FirstOrDefault(o => string.Equals(MacAddress.Normalize(o.Mac), mac, StringComparison.Ordinal));
+                observations.Add(own ?? new DeviceObservation(mac, null, Array.Empty<string>(), Environment.MachineName, ConnectionType.Unknown, null, true, Origin: "this PC"));
             }
         }
 

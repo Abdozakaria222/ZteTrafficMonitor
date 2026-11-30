@@ -202,6 +202,8 @@
   <sys:String x:Key="Det_ThisPcNote">مقاس من كارت هذا الكمبيوتر؛ يشمل حركة الشبكة المحلية.</sys:String>
   <sys:String x:Key="Det_Usage">الاستهلاك</sys:String>
   <sys:String x:Key="Det_VendorUnknown">غير معروف (حمّل قائمة الشركات من الإعدادات)</sys:String>
+  <sys:String x:Key="Dev_CountersNotTested">لم يتم اختبار استهلاك كل جهاز على هذا الراوتر بعد. شغّل فحص التوافق (إعدادات الراوتر) لمعرفة هل يوفر الراوتر عدادات لكل جهاز. هذا الكمبيوتر يُقاس بدقة من كارت الشبكة الخاص به.</sys:String>
+  <sys:String x:Key="Dev_CountersPending">هذا الراوتر يوفر عدادات لكل جهاز. سيظهر الاستهلاك بعد دورات التجميع القادمة.</sys:String>
   <sys:String x:Key="Dev_Details">التفاصيل</sys:String>
   <sys:String x:Key="Dev_Filter">عرض</sys:String>
   <sys:String x:Key="Dev_NoCountersNote">هذا الراوتر يعرض الأجهزة لكنه لا يوفر عدادات بايت لكل جهاز، لذلك تبقى أعمدة الاستهلاك فارغة بدلًا من عرض أرقام مخترعة. هذا الكمبيوتر يُقاس بدقة من كارت الشبكة الخاص به. راجع docs/ROUTER_COMPATIBILITY.md لطرق قياس كل الأجهزة.</sys:String>
@@ -214,7 +216,7 @@
   <sys:String x:Key="Dev_ThisPc">هذا الكمبيوتر</sys:String>
   <sys:String x:Key="Dev_ToggleKnown">معروف / غير معروف</sys:String>
   <sys:String x:Key="Dev_Top10">أعلى 10 أجهزة استهلاكًا (هذه الدورة)</sys:String>
-  <sys:String x:Key="Dev_TopNote">مقاس من عدادات كل جهاز. علامة '~' تعني تقدير.</sys:String>
+  <sys:String x:Key="Dev_TopNote">مقاس من عدادات كل جهاز أو من كارت هذا الكمبيوتر. علامة '~' تعني تقدير.</sys:String>
   <sys:String x:Key="Filter_All">كل الأجهزة</sys:String>
   <sys:String x:Key="Filter_Offline">غير متصل</sys:String>
   <sys:String x:Key="Filter_Online">متصل</sys:String>

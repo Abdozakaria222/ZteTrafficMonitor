@@ -113,9 +113,16 @@ public partial class DevicesPage : UserControl, IPage
             };
         }).ToList();
 
+        // Only say "not provided" after the diagnostic has actually tested it on this router.
         var hasCounters = cycleUsage.Values.Any(u => u.SourceKind == CounterKind.Device);
+        var tested = AppState.Store.GetCapabilities().FirstOrDefault(cap => cap.Feature == "devices.counters");
         NoteBorder.Visibility = hasCounters ? Visibility.Collapsed : Visibility.Visible;
-        NoteText.Text = Loc.T("Dev_NoCountersNote");
+        NoteText.Text = tested?.Status switch
+        {
+            CapabilityStatus.NotSupported or CapabilityStatus.RequiresAlternativeMethod => Loc.T("Dev_NoCountersNote"),
+            CapabilityStatus.FullySupported or CapabilityStatus.PartiallySupported => Loc.T("Dev_CountersPending"),
+            _ => Loc.T("Dev_CountersNotTested"),
+        };
 
         var top = _all.Where(r => r.CycleTotalBytes > 0).OrderByDescending(r => r.CycleTotalBytes).Take(10).ToList();
         TopList.ItemsSource = top;

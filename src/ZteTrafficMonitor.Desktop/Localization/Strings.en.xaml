@@ -202,6 +202,8 @@
   <sys:String x:Key="Det_ThisPcNote">Measured from this PC's own adapter; includes local network traffic.</sys:String>
   <sys:String x:Key="Det_Usage">Consumption</sys:String>
   <sys:String x:Key="Det_VendorUnknown">unknown (download the vendor list in Settings)</sys:String>
+  <sys:String x:Key="Dev_CountersNotTested">Per-device consumption has not been tested on this router yet. Run the compatibility diagnostic (Router Configuration) to find out whether the router provides per-device counters. This PC is measured exactly from its own network adapter.</sys:String>
+  <sys:String x:Key="Dev_CountersPending">This router provides per-device counters. Consumption appears after the next collection cycles.</sys:String>
   <sys:String x:Key="Dev_Details">Details</sys:String>
   <sys:String x:Key="Dev_Filter">Show</sys:String>
   <sys:String x:Key="Dev_NoCountersNote">This router lists devices but does not provide per-device byte counters, so the consumption columns stay empty instead of showing invented numbers. This PC is measured exactly from its own network adapter. See docs/ROUTER_COMPATIBILITY.md for ways to measure every device.</sys:String>
@@ -214,7 +216,7 @@
   <sys:String x:Key="Dev_ThisPc">this PC</sys:String>
   <sys:String x:Key="Dev_ToggleKnown">Known / unknown</sys:String>
   <sys:String x:Key="Dev_Top10">Top 10 consuming devices (this cycle)</sys:String>
-  <sys:String x:Key="Dev_TopNote">Measured from per-device counters. '~' marks estimates.</sys:String>
+  <sys:String x:Key="Dev_TopNote">Measured from per-device counters or this PC's own adapter. '~' marks estimates.</sys:String>
   <sys:String x:Key="Filter_All">All devices</sys:String>
   <sys:String x:Key="Filter_Offline">Offline</sys:String>
   <sys:String x:Key="Filter_Online">Online</sys:String>

@@ -25,7 +25,15 @@ public sealed class LocalAdapterSource : IDataSource
 
     public bool IsSimulation => false;
 
-    public sealed record AdapterInfo(string Id, string Name, string Mac, long BytesReceived, long BytesSent, bool UsesRouterAsGateway);
+    public sealed record AdapterInfo(
+        string Id,
+        string Name,
+        string Mac,
+        long BytesReceived,
+        long BytesSent,
+        bool UsesRouterAsGateway,
+        string? IPv4 = null,
+        ConnectionType Connection = ConnectionType.Unknown);
 
     public static List<AdapterInfo> GetAdapters(string? routerHost)
     {
@@ -64,7 +72,18 @@ public sealed class LocalAdapterSource : IDataSource
                 }
 
                 var stats = nic.GetIPStatistics();
-                list.Add(new AdapterInfo(nic.Id, nic.Name, mac, stats.BytesReceived, stats.BytesSent, usesRouter));
+                var ipv4 = props.UnicastAddresses
+                    .Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork)
+                    .Select(u => u.Address.ToString())
+                    .FirstOrDefault();
+                var connection = nic.NetworkInterfaceType switch
+                {
+                    NetworkInterfaceType.Wireless80211 => ConnectionType.Wifi,
+                    NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT
+                        or NetworkInterfaceType.FastEthernetFx or NetworkInterfaceType.Ethernet3Megabit => ConnectionType.Ethernet,
+                    _ => ConnectionType.Unknown,
+                };
+                list.Add(new AdapterInfo(nic.Id, nic.Name, mac, stats.BytesReceived, stats.BytesSent, usesRouter, ipv4, connection));
             }
             catch (NetworkInformationException)
             {
@@ -97,6 +116,8 @@ public sealed class LocalAdapterSource : IDataSource
                 SessionSeconds: bootSeconds,
                 DeviceMac: a.Mac,
                 Origin: "Windows adapter statistics"));
+            snapshot.ThisPc.Add(new DeviceObservation(
+                a.Mac, a.IPv4, Array.Empty<string>(), Environment.MachineName, a.Connection, a.Name, true, Origin: "this PC"));
         }
 
         return Task.CompletedTask;
