@@ -176,6 +176,16 @@ public class ZteResponseParserTests
     }
 
     [Theory]
+    [InlineData("<script>var _sessionTmpToken = \"\\x31\\x32\\x33\";</script>", "123")]
+    [InlineData("<script>var g_sessionTmpToken = '8419555';</script>", "8419555")]
+    [InlineData("<input type=\"hidden\" name=\"_sessionTOKEN\" id=\"_sessionTOKEN\" value=\"841955577\"/>", "841955577")]
+    [InlineData("<input value='77' type='hidden' id='_sessionTOKEN' name='_sessionTOKEN'>", "77")]
+    [InlineData("<input type=\"hidden\" name=\"_vueSessionTOKEN\" value=\"99\"/>", null)]
+    [InlineData("<html>no token</html>", null)]
+    public void LandingPageSessionTokenIsFoundInAllKnownForms(string html, string? expected) =>
+        Assert.Equal(expected, ZteSession.ExtractTmpToken(html));
+
+    [Theory]
     [InlineData("reboot_lua.lua")]
     [InlineData("wizard_tedataNotLogin")]
     [InlineData("wlan_password_lua.lua")]

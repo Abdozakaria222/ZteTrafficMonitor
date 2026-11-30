@@ -116,6 +116,7 @@ public sealed partial class ZteSession : IDisposable
     {
         "_sessionTmpToken", "loginsceneData", "login_token_json", "login_token", "login_entry", "logout_entry",
         "Frm_Username", "Frm_Password", "IF_LogOff", "menuView", "menuData", "mainFrame", "frameset", "sha256", "SessionTimeout",
+        "logintoken_lua", "function_module", "Frm_Logintoken", "UserRandomNum", "_vueSessionTOKEN", "webSubmitForm", "getpage.lua",
     };
 
     /// <summary>Names of well-known login/console markers present in a page (no page content).</summary>
@@ -210,7 +211,12 @@ public sealed partial class ZteSession : IDisposable
         }
     }
 
-    private static string? ExtractTmpToken(string? html)
+    /// <summary>
+    /// The pre-login session token the landing page embeds: a script variable
+    /// (<c>_sessionTmpToken = "..."</c> or <c>g_sessionTmpToken = '...'</c>, often JS hex-escaped)
+    /// or, on older pages, a hidden <c>_sessionTOKEN</c> form field.
+    /// </summary>
+    public static string? ExtractTmpToken(string? html)
     {
         if (string.IsNullOrEmpty(html))
         {
@@ -218,11 +224,32 @@ public sealed partial class ZteSession : IDisposable
         }
 
         var m = SessionTmpToken().Match(html);
-        return m.Success ? ZteResponseParser.DecodeJsHexEscapes(m.Groups["t"].Value) : null;
+        if (m.Success)
+        {
+            return ZteResponseParser.DecodeJsHexEscapes(m.Groups["t"].Value);
+        }
+
+        foreach (Match input in HiddenInput().Matches(html))
+        {
+            var tag = input.Value;
+            if (Regex.IsMatch(tag, @"(?i)\bname\s*=\s*[""']?_sessionTOKEN[""'\s/>]"))
+            {
+                var value = Regex.Match(tag, @"(?i)\bvalue\s*=\s*(?<q>[""'])(?<v>.*?)\k<q>");
+                if (value.Success)
+                {
+                    return value.Groups["v"].Value;
+                }
+            }
+        }
+
+        return null;
     }
 
-    [GeneratedRegex(@"_sessionTmpToken\s*=\s*""(?<t>[^""]*)""")]
+    [GeneratedRegex(@"_sessionTmpToken\s*=\s*(?<q>[""'])(?<t>.*?)\k<q>")]
     private static partial Regex SessionTmpToken();
+
+    [GeneratedRegex(@"(?is)<input\b[^>]*>")]
+    private static partial Regex HiddenInput();
 
     [GeneratedRegex(@"(?i)(loginsceneData|login_token_json|chunk-vendors|/js/app\.[0-9a-f]+\.js|vue)")]
     private static partial Regex VueMarkers();
