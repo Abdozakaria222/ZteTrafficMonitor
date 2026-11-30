@@ -42,7 +42,7 @@ public sealed class CompatibilityOptions
 /// <summary>Result of the compatibility diagnostic. Contains no passwords and no traffic values of other devices.</summary>
 public sealed class CompatibilityReport
 {
-    public string ToolVersion { get; set; } = AppInfo.Version;
+    public string ToolVersion { get; set; } = AppInfo.BuildVersion;
 
     public DateTimeOffset StartedUtc { get; set; }
 

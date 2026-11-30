@@ -15,6 +15,9 @@ public static partial class LoginPageAnalyzer
     [GeneratedRegex(@"_type=([A-Za-z_]+)(?:&amp;|&)_tag=([A-Za-z0-9_.]+)")]
     private static partial Regex EndpointReference();
 
+    [GeneratedRegex(@"(?:/[A-Za-z0-9_.-]+)+\.lua\b")]
+    private static partial Regex LuaReference();
+
     [GeneratedRegex(@"(?i)<script[^>]+src\s*=\s*[""']([^""']+)[""']")]
     private static partial Regex ScriptSource();
 
@@ -27,7 +30,10 @@ public static partial class LoginPageAnalyzer
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
 
-    private static readonly string[] ExcerptKeys = { "login_entry", "login_token", "_sessionTOKEN", "sha256" };
+    private static readonly string[] ExcerptKeys =
+    {
+        "login_entry", "login_token", "logintoken", "_sessionTOKEN", "sha256", "Frm_Logintoken", "UserRandomNum", "webSubmitForm",
+    };
 
     public static async Task<List<string>> AnalyzeAsync(ZteSession session, CancellationToken ct)
     {
@@ -70,7 +76,7 @@ public static partial class LoginPageAnalyzer
         }
 
         lines.Add("Endpoint references: " + (references.Count == 0 ? "none" : string.Join(", ", references.Take(150))));
-        lines.AddRange(excerpts.Take(8));
+        lines.AddRange(excerpts.Take(12));
         return lines;
     }
 
@@ -111,6 +117,16 @@ public static partial class LoginPageAnalyzer
                 return;
             }
         }
+
+        // Older consoles call Lua handlers by path, e.g. /function_module/.../logintoken_lua.lua
+        foreach (Match m in LuaReference().Matches(text))
+        {
+            references.Add("lua:" + m.Value);
+            if (references.Count > 400)
+            {
+                return;
+            }
+        }
     }
 
     private static void AddExcerpts(string text, string source, List<string> excerpts)
@@ -118,7 +134,7 @@ public static partial class LoginPageAnalyzer
         foreach (var key in ExcerptKeys)
         {
             var i = text.IndexOf(key, StringComparison.OrdinalIgnoreCase);
-            if (i < 0 || excerpts.Count >= 12)
+            if (i < 0 || excerpts.Count >= 16)
             {
                 continue;
             }

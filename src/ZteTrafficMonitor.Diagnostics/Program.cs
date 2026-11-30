@@ -34,7 +34,7 @@ public static class Program
         var outDir = opts.GetValueOrDefault("out") ?? AppPaths.DiagnosticsDir;
 
         Console.WriteLine("==============================================================");
-        Console.WriteLine(" ZTE Traffic Monitor - Router Compatibility Diagnostic " + AppInfo.Version);
+        Console.WriteLine(" ZTE Traffic Monitor - Router Compatibility Diagnostic " + AppInfo.BuildVersion);
         Console.WriteLine(" Target: " + AppInfo.TargetRouterModel + " at " + host);
         Console.WriteLine(" Read-only test. Router settings are never changed.");
         Console.WriteLine("==============================================================");

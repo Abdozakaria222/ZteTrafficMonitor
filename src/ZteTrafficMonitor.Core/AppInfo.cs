@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace ZteTrafficMonitor.Core;
 
 /// <summary>Product-wide constants shared by the service, the desktop app and the tools.</summary>
@@ -13,4 +15,22 @@ public static class AppInfo
 
     /// <summary>Logical counter source that holds the accounted internet (WAN) total.</summary>
     public const string WanTotalSourceKey = "wan:total";
+
+    /// <summary>
+    /// Version plus the short commit the build was made from (e.g. "1.0.0+51c5d56"), so a report
+    /// or screenshot shows exactly which build is installed.
+    /// </summary>
+    public static string BuildVersion { get; } = ReadBuildVersion();
+
+    private static string ReadBuildVersion()
+    {
+        var info = typeof(AppInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (string.IsNullOrWhiteSpace(info))
+        {
+            return Version;
+        }
+
+        var plus = info.IndexOf('+', StringComparison.Ordinal);
+        return plus > 0 && info.Length > plus + 8 ? info[..(plus + 8)] : info;
+    }
 }

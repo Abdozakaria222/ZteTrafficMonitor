@@ -26,7 +26,7 @@ public sealed class CollectorWorker : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _runtime.CheckMonitoringGapAtStartup();
-        _runtime.Store.AddEvent("service", "Monitoring service started (" + AppInfo.Version + ").");
+        _runtime.Store.AddEvent("service", "Monitoring service started (" + AppInfo.BuildVersion + ").");
         _logger.LogInformation("Collector loop starting.");
         await _runtime.Collector.RunAsync(stoppingToken).ConfigureAwait(false);
     }

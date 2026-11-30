@@ -46,7 +46,7 @@ public sealed class IpcResponse
 
 public sealed class ServiceStatusDto
 {
-    public string ServiceVersion { get; set; } = AppInfo.Version;
+    public string ServiceVersion { get; set; } = AppInfo.BuildVersion;
 
     public string Mode { get; set; } = "Service";
 

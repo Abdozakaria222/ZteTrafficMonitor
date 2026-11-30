@@ -148,7 +148,8 @@ public partial class RouterConfigPage : UserControl, IPage
     /// Writes the result of "Test connection" to the diagnostics folder so it can be shared. It
     /// holds HTTP statuses, response formats and page markers only: no password, token or cookie value.
     /// </summary>
-    private static string? SaveLoginTest(string host, bool https, string family, LoginOutcome result, System.Collections.Generic.List<string> trace)
+    private static string? SaveLoginTest(string host, bool https, string family, LoginOutcome result, System.Collections.Generic.List<string> trace,
+        System.Collections.Generic.List<string> analysis)
     {
         try
         {
@@ -156,7 +157,7 @@ public partial class RouterConfigPage : UserControl, IPage
             var path = Path.Combine(AppPaths.DiagnosticsDir, "login-test-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + ".txt");
             var lines = new System.Collections.Generic.List<string>
             {
-                AppInfo.ProductName + " " + AppInfo.Version + " - Test connection",
+                AppInfo.ProductName + " " + AppInfo.BuildVersion + " - Test connection",
                 "Time: " + DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", System.Globalization.CultureInfo.InvariantCulture),
                 "Router: " + (https ? "https://" : "http://") + host,
                 "Web console: " + family,
@@ -165,6 +166,9 @@ public partial class RouterConfigPage : UserControl, IPage
                 "Login trace (no passwords, tokens or cookie values):",
             };
             lines.AddRange(trace.Select(t => "  " + Core.Logging.Redactor.RedactSecrets(t)));
+            lines.Add(string.Empty);
+            lines.Add("Login page analysis (router firmware code, token values masked):");
+            lines.AddRange(analysis.Select(a => "  " + a));
             File.WriteAllLines(path, lines);
             return path;
         }
@@ -201,11 +205,15 @@ public partial class RouterConfigPage : UserControl, IPage
         try
         {
             await PauseCollectorAsync();
+            Log(AppInfo.ProductName + " " + AppInfo.BuildVersion);
             Log(Loc.T("Router_Testing") + " " + host);
             var outcome = await Task.Run(async () =>
             {
                 using var session = new ZteSession(new ZteSessionOptions { Host = host, UseHttps = https });
                 var family = await session.DetectFamilyAsync(CancellationToken.None);
+
+                // How the router's own login page logs in (static page and scripts, read-only).
+                var analysis = await LoginPageAnalyzer.AnalyzeAsync(session, CancellationToken.None);
                 var result = await session.LoginAsync(creds.Username, creds.Password, CancellationToken.None);
                 var trace = session.LoginTrace.ToList();
                 if (result.Success)
@@ -213,7 +221,7 @@ public partial class RouterConfigPage : UserControl, IPage
                     await session.LogoutAsync(CancellationToken.None);
                 }
 
-                return (family, result, trace);
+                return (family, result, trace, analysis);
             });
             Log(Loc.T("Router_Console") + ": " + outcome.family);
             Log((outcome.result.Success ? "✓ " : "✗ ") + outcome.result.Message);
@@ -224,7 +232,7 @@ public partial class RouterConfigPage : UserControl, IPage
                 Log("    " + step);
             }
 
-            var saved = SaveLoginTest(host, https, outcome.family, outcome.result, outcome.trace);
+            var saved = SaveLoginTest(host, https, outcome.family, outcome.result, outcome.trace, outcome.analysis);
             if (saved is not null)
             {
                 Log(Loc.T("Router_ReportSaved") + " " + saved);

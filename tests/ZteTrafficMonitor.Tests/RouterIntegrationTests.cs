@@ -185,6 +185,33 @@ public class ZteResponseParserTests
     public void LandingPageSessionTokenIsFoundInAllKnownForms(string html, string? expected) =>
         Assert.Equal(expected, ZteSession.ExtractTmpToken(html));
 
+    [Fact]
+    public void HttpNoteShowsCookieNamesAndRedirectsButNoValues()
+    {
+        var requested = new Uri("http://192.168.1.1/?_type=loginData&_tag=login_entry");
+        using var followed = new HttpRequestMessage(HttpMethod.Get, "http://192.168.1.1/start.ghtml?token=SECRETQUERY");
+        using var response = new HttpResponseMessage(System.Net.HttpStatusCode.OK) { RequestMessage = followed };
+        response.Headers.TryAddWithoutValidation("Set-Cookie", "SID=SECRETVALUE123; path=/; HttpOnly");
+        response.Headers.TryAddWithoutValidation("Set-Cookie", "_TESTCOOKIESUPPORT=1; PATH=/");
+
+        var note = ZteSession.HttpNote(requested, response);
+
+        Assert.DoesNotContain("SECRETVALUE123", note);
+        Assert.DoesNotContain("SECRETQUERY", note);
+        Assert.Contains("SID(14 chars; path,httponly)", note);
+        Assert.Contains("_TESTCOOKIESUPPORT(1 chars; path)", note);
+        Assert.Contains("redirected to http://192.168.1.1/start.ghtml", note);
+    }
+
+    [Fact]
+    public void HttpNoteIsEmptyWithoutCookiesOrRedirects()
+    {
+        var requested = new Uri("http://192.168.1.1/?_type=menuView&_tag=statusMgr");
+        using var same = new HttpRequestMessage(HttpMethod.Get, requested);
+        using var response = new HttpResponseMessage(System.Net.HttpStatusCode.OK) { RequestMessage = same };
+        Assert.Equal(string.Empty, ZteSession.HttpNote(requested, response));
+    }
+
     [Theory]
     [InlineData("reboot_lua.lua")]
     [InlineData("wizard_tedataNotLogin")]

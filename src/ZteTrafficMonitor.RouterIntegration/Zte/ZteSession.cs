@@ -104,12 +104,50 @@ public sealed partial class ZteSession : IDisposable
     /// </summary>
     public List<string> LoginTrace { get; } = new();
 
-    private void TraceStep(string message)
+    private void TraceStep(string message, bool withHttpNote = true)
     {
         if (LoginTrace.Count < 80)
         {
-            LoginTrace.Add(message);
+            LoginTrace.Add(withHttpNote && LastHttpNote.Length > 0 ? message + "; " + LastHttpNote : message);
         }
+    }
+
+    /// <summary>
+    /// Cookies the router set and redirects followed by the last request: cookie names, value
+    /// lengths and attribute names, and the redirect path. Never cookie values or query strings.
+    /// </summary>
+    public string LastHttpNote { get; private set; } = string.Empty;
+
+    public static string HttpNote(Uri requested, HttpResponseMessage response)
+    {
+        var notes = new List<string>();
+        var final = response.RequestMessage?.RequestUri;
+        if (final is not null && (!string.Equals(final.AbsolutePath, requested.AbsolutePath, StringComparison.Ordinal)
+                                  || !string.Equals(final.Scheme, requested.Scheme, StringComparison.OrdinalIgnoreCase)
+                                  || final.Port != requested.Port))
+        {
+            notes.Add("redirected to " + final.Scheme + "://" + final.Authority + final.AbsolutePath);
+        }
+
+        if (response.Headers.TryGetValues("Set-Cookie", out var cookies))
+        {
+            var described = new List<string>();
+            foreach (var raw in cookies)
+            {
+                var parts = raw.Split(';');
+                var pair = parts[0];
+                var eq = pair.IndexOf('=');
+                var name = (eq >= 0 ? pair[..eq] : pair).Trim();
+                var valueLength = eq >= 0 ? pair[(eq + 1)..].Trim().Length : 0;
+                var attributes = parts.Skip(1).Select(a => a.Split('=')[0].Trim().ToLowerInvariant()).Where(a => a.Length > 0).ToList();
+                described.Add(Shorten(name, 30) + "(" + valueLength.ToString(CultureInfo.InvariantCulture) + " chars"
+                              + (attributes.Count > 0 ? "; " + string.Join(",", attributes) : string.Empty) + ")");
+            }
+
+            notes.Add("set-cookie: " + string.Join(" ", described));
+        }
+
+        return string.Join("; ", notes);
     }
 
     private static readonly string[] PageMarkerNames =
@@ -298,9 +336,11 @@ public sealed partial class ZteSession : IDisposable
             using var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + pathAndQuery);
             request.Headers.Referrer = new Uri(BaseUrl + "/");
             request.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+            var requested = request.RequestUri!; // the handler replaces RequestUri when it follows a redirect
             using var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
             RequestCount++;
             CaptureXsrf(response);
+            LastHttpNote = HttpNote(requested, response);
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             return ((int)response.StatusCode, body, response.Content.Headers.ContentType?.MediaType);
         }
@@ -320,9 +360,11 @@ public sealed partial class ZteSession : IDisposable
             request.Headers.Referrer = new Uri(BaseUrl + "/");
             request.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
             request.Content = new FormUrlEncodedContent(form);
+            var requested = request.RequestUri!; // the handler replaces RequestUri when it follows a redirect
             using var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
             RequestCount++;
             CaptureXsrf(response);
+            LastHttpNote = HttpNote(requested, response);
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             return ((int)response.StatusCode, body);
         }
@@ -426,7 +468,7 @@ public sealed partial class ZteSession : IDisposable
         }
 
         IsLoggedIn = outcome.Success;
-        TraceStep("Result: " + (outcome.Success ? "logged in" : "not logged in") + " - " + outcome.Message);
+        TraceStep("Result: " + (outcome.Success ? "logged in" : "not logged in") + " - " + outcome.Message, withHttpNote: false);
         return outcome;
     }
 

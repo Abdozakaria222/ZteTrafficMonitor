@@ -26,6 +26,9 @@ if not defined SRC (
     echo In the source repository run Publish.bat first, or use Install.bat from the extracted release zip.
     goto :fail
 )
+set "PKGVER=unknown"
+for /f "usebackq delims=" %%v in (`powershell -NoProfile -Command "$v=(Get-Item -LiteralPath '%SRC%\ZteTrafficMonitor.exe').VersionInfo.ProductVersion; $v.Substring(0, [Math]::Min($v.Length, $v.IndexOf('+') + 8))"`) do set "PKGVER=%%v"
+echo Version:         %PKGVER%
 echo Installing from: %SRC%
 echo Installing to:   %INSTALLDIR%
 echo Data folder:     %DATADIR%
@@ -80,16 +83,10 @@ sc.exe failure "%SERVICE%" reset= 86400 actions= restart/60000/restart/60000/res
 sc.exe failureflag "%SERVICE%" 1 >nul
 
 rem ---- permissions
-rem  data: the service and local users (the dashboard reads the history and saves settings).
-rem  The secrets folder is deliberately left out of these grants.
-icacls "%DATADIR%" /grant "*S-1-5-32-545:(OI)(CI)M" "NT SERVICE\%SERVICE%:(OI)(CI)M" /C /Q >nul
-for %%D in (data backups logs reports diagnostics) do (
-    icacls "%DATADIR%\%%D" /grant "*S-1-5-32-545:(OI)(CI)M" "NT SERVICE\%SERVICE%:(OI)(CI)M" /T /C /Q >nul 2>&1
-)
-rem  secrets: only SYSTEM, Administrators and this service may open it (the router password,
+rem  secrets first: only SYSTEM, Administrators and this service may open it (the router password,
 rem  DPAPI-encrypted). The permissions are set on the folder only; the files inside inherit them.
-rem  Earlier versions of this script could leave the saved password file with permissions the
-rem  service could not read, so ownership and permissions of the files are repaired here.
+rem  Earlier versions of this script could leave the saved password file with permissions that
+rem  nobody could read, so ownership and permissions of the files are repaired here.
 takeown /f "%DATADIR%\secrets" /a /r >nul 2>&1
 icacls "%DATADIR%\secrets" /reset /C /Q >nul 2>&1
 icacls "%DATADIR%\secrets" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "NT SERVICE\%SERVICE%:(OI)(CI)F" /C /Q >nul
@@ -97,6 +94,12 @@ if errorlevel 1 (
     echo Warning: could not restrict the permissions of the secrets folder.
 )
 icacls "%DATADIR%\secrets\*" /reset /C /Q >nul 2>&1
+rem  data: the service and local users (the dashboard reads the history and saves settings).
+rem  The secrets folder keeps its own permissions (it does not inherit these).
+icacls "%DATADIR%" /grant "*S-1-5-32-545:(OI)(CI)M" "NT SERVICE\%SERVICE%:(OI)(CI)M" /C /Q >nul
+for %%D in (data backups logs reports diagnostics) do (
+    icacls "%DATADIR%\%%D" /grant "*S-1-5-32-545:(OI)(CI)M" "NT SERVICE\%SERVICE%:(OI)(CI)M" /T /C /Q >nul 2>&1
+)
 
 rem ---- Windows Firewall: let UPnP discovery replies from the local network reach the app
 netsh advfirewall firewall delete rule name="ZTE Traffic Monitor (UPnP discovery)" >nul 2>&1
