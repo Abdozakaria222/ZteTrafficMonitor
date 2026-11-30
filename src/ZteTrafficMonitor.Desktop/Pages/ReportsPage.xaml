@@ -1,0 +1,53 @@
+<UserControl x:Class="ZteTrafficMonitor.Desktop.Pages.ReportsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="6">
+      <TextBlock Style="{StaticResource H1}" Text="{DynamicResource Nav_Reports}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Rep_Range}" />
+          <WrapPanel>
+            <StackPanel Margin="0,0,16,0">
+              <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Common_From}" />
+              <DatePicker x:Name="FromPicker" SelectedDateChanged="Dates_Changed" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,0">
+              <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Common_To}" />
+              <DatePicker x:Name="ToPicker" SelectedDateChanged="Dates_Changed" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,0">
+              <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Rep_Language}" />
+              <ComboBox x:Name="LanguageCombo" />
+            </StackPanel>
+          </WrapPanel>
+          <WrapPanel>
+            <Button Content="{DynamicResource Period_Cycle}" Click="ThisCycle_Click" Style="{StaticResource SecondaryButton}" />
+            <Button Content="{DynamicResource Rep_LastCycle}" Click="LastCycle_Click" Style="{StaticResource SecondaryButton}" />
+            <Button Content="{DynamicResource Period_30}" Click="Last30_Click" Style="{StaticResource SecondaryButton}" />
+            <Button Content="{DynamicResource Rep_ThisYear}" Click="ThisYear_Click" Style="{StaticResource SecondaryButton}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Rep_Preview}" />
+          <TextBlock x:Name="PreviewText" Style="{StaticResource Body}" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Rep_Export}" />
+          <WrapPanel>
+            <Button Content="{DynamicResource Rep_Xlsx}" Click="Xlsx_Click" />
+            <Button Content="{DynamicResource Rep_Csv}" Click="Csv_Click" />
+            <Button Content="{DynamicResource Rep_Pdf}" Click="Pdf_Click" />
+            <Button Content="{DynamicResource Rep_OpenFolder}" Click="OpenFolder_Click" Style="{StaticResource SecondaryButton}" />
+          </WrapPanel>
+          <TextBlock x:Name="StatusText" Style="{StaticResource Label}" />
+          <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Rep_AutoNote}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

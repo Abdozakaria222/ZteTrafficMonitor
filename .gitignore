@@ -1,0 +1,64 @@
+## ---------------------------------------------------------------
+## ZTE Traffic Monitor - files that must NEVER be uploaded
+## ---------------------------------------------------------------
+
+# Local databases and their journals (real traffic history is private)
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Credentials, secrets and keys
+*.cred
+*.pfx
+*.p12
+*.key
+*.pem
+/secrets/
+/data/
+appsettings.Local.json
+*.local.json
+.env
+.env.*
+
+# Router diagnostic output (may contain private network information).
+# Patterns are anchored to the repository root so that source folders are never hidden.
+/diagnostics/
+/diagnostics-output/
+compatibility-report*.md
+compatibility-report*.json
+structure-dump*.json
+raw-responses/
+
+# Generated reports and logs
+/reports/
+/logs/
+*.log
+
+# Build output
+bin/
+obj/
+publish/
+release/
+artifacts/
+TestResults/
+*.binlog
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/

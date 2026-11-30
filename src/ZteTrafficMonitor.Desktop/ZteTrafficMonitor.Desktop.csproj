@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>ZteTrafficMonitor.Desktop</RootNamespace>
+    <AssemblyName>ZteTrafficMonitor</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <!-- Windows Forms is used only for the notification-area (tray) icon. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Explicit usings avoid WPF/WinForms type-name clashes (Button, Application, Color...). -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZteTrafficMonitor.Core\ZteTrafficMonitor.Core.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Data\ZteTrafficMonitor.Data.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.RouterIntegration\ZteTrafficMonitor.RouterIntegration.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Collection\ZteTrafficMonitor.Collection.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Accounting\ZteTrafficMonitor.Accounting.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Reporting\ZteTrafficMonitor.Reporting.csproj" />
+  </ItemGroup>
+
+</Project>

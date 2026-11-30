@@ -1,0 +1,52 @@
+<UserControl x:Class="ZteTrafficMonitor.Desktop.Pages.LiveTrafficPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ZteTrafficMonitor.Desktop.Controls">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="6">
+      <TextBlock Style="{StaticResource H1}" Text="{DynamicResource Nav_Live}" />
+      <UniformGrid Columns="3">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Common_Download}" />
+            <TextBlock x:Name="DownText" Style="{StaticResource BigValue}" Foreground="{DynamicResource Brush.Download}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Common_Upload}" />
+            <TextBlock x:Name="UpText" Style="{StaticResource BigValue}" Foreground="{DynamicResource Brush.Upload}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Live_Interval}" />
+            <TextBlock x:Name="IntervalText" Style="{StaticResource BigValue}" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Live_Graph}" />
+          <c:LineChart x:Name="Chart" Height="320" />
+          <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Live_Note}" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Live_Devices}" />
+          <TextBlock x:Name="DevicesNote" Style="{StaticResource Label}" />
+          <DataGrid x:Name="DevicesGrid" MaxHeight="360">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{StaticResource Col_Device}" Binding="{Binding Device}" Width="2*" />
+              <DataGridTextColumn Header="{StaticResource Col_Mac}" Binding="{Binding Mac}" Width="*" />
+              <DataGridTextColumn Header="{StaticResource Col_DownRate}" Binding="{Binding Down}" SortMemberPath="DownValue" Width="*" />
+              <DataGridTextColumn Header="{StaticResource Col_UpRate}" Binding="{Binding Up}" SortMemberPath="UpValue" Width="*" />
+              <DataGridTextColumn Header="{StaticResource Col_Origin}" Binding="{Binding Origin}" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,112 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36000.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZteTrafficMonitor.Core", "src\ZteTrafficMonitor.Core\ZteTrafficMonitor.Core.csproj", "{EF64210D-4E74-52F6-BB18-C1CF2DDCA593}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZteTrafficMonitor.Data", "src\ZteTrafficMonitor.Data\ZteTrafficMonitor.Data.csproj", "{1EADC6A8-D2FC-5803-B31C-9FCAB6508543}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZteTrafficMonitor.RouterIntegration", "src\ZteTrafficMonitor.RouterIntegration\ZteTrafficMonitor.RouterIntegration.csproj", "{7DFC606B-3033-55D1-A670-E7C4D3821AE4}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZteTrafficMonitor.Collection", "src\ZteTrafficMonitor.Collection\ZteTrafficMonitor.Collection.csproj", "{9899C9D4-B29C-5C0E-BC64-C9E45E3C1DE8}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZteTrafficMonitor.Accounting", "src\ZteTrafficMonitor.Accounting\ZteTrafficMonitor.Accounting.csproj", "{8A52CF42-53EA-543F-A354-2B956A4B131C}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZteTrafficMonitor.Reporting", "src\ZteTrafficMonitor.Reporting\ZteTrafficMonitor.Reporting.csproj", "{F15975B3-75A3-541E-B21F-0B49E771A08C}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZteTrafficMonitor.Service", "src\ZteTrafficMonitor.Service\ZteTrafficMonitor.Service.csproj", "{3C8946CA-E21D-593A-A496-AFEB90F31AAE}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZteTrafficMonitor.Desktop", "src\ZteTrafficMonitor.Desktop\ZteTrafficMonitor.Desktop.csproj", "{EB142650-6849-54F8-9F20-4155B2F5FF43}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZteTrafficMonitor.Diagnostics", "src\ZteTrafficMonitor.Diagnostics\ZteTrafficMonitor.Diagnostics.csproj", "{993B8BB3-09CB-50D4-A970-BE7C156039F1}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZteTrafficMonitor.Tests", "tests\ZteTrafficMonitor.Tests\ZteTrafficMonitor.Tests.csproj", "{49282F6D-2CCB-5A27-9CEF-630EA8F82E49}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{33993DC7-9D81-545E-9D7A-99B4EC17A0F9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{4B37BF14-CD49-5D08-B6B6-EA5DB3982E2F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{F86D8818-20AC-5DC0-8011-BFCBFF6AED06}"
+	ProjectSection(SolutionItems) = preProject
+		README.md = README.md
+		SECURITY.md = SECURITY.md
+		LICENSE = LICENSE
+		Directory.Build.props = Directory.Build.props
+		.editorconfig = .editorconfig
+		.gitignore = .gitignore
+		Build.bat = Build.bat
+		Publish.bat = Publish.bat
+		Install.bat = Install.bat
+		Uninstall.bat = Uninstall.bat
+		Run.bat = Run.bat
+		Diagnose.bat = Diagnose.bat
+		UploadToGitHub.bat = UploadToGitHub.bat
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{EF64210D-4E74-52F6-BB18-C1CF2DDCA593}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EF64210D-4E74-52F6-BB18-C1CF2DDCA593}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EF64210D-4E74-52F6-BB18-C1CF2DDCA593}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EF64210D-4E74-52F6-BB18-C1CF2DDCA593}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1EADC6A8-D2FC-5803-B31C-9FCAB6508543}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1EADC6A8-D2FC-5803-B31C-9FCAB6508543}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1EADC6A8-D2FC-5803-B31C-9FCAB6508543}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1EADC6A8-D2FC-5803-B31C-9FCAB6508543}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7DFC606B-3033-55D1-A670-E7C4D3821AE4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7DFC606B-3033-55D1-A670-E7C4D3821AE4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7DFC606B-3033-55D1-A670-E7C4D3821AE4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7DFC606B-3033-55D1-A670-E7C4D3821AE4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9899C9D4-B29C-5C0E-BC64-C9E45E3C1DE8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9899C9D4-B29C-5C0E-BC64-C9E45E3C1DE8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9899C9D4-B29C-5C0E-BC64-C9E45E3C1DE8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9899C9D4-B29C-5C0E-BC64-C9E45E3C1DE8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8A52CF42-53EA-543F-A354-2B956A4B131C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8A52CF42-53EA-543F-A354-2B956A4B131C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8A52CF42-53EA-543F-A354-2B956A4B131C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8A52CF42-53EA-543F-A354-2B956A4B131C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F15975B3-75A3-541E-B21F-0B49E771A08C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F15975B3-75A3-541E-B21F-0B49E771A08C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F15975B3-75A3-541E-B21F-0B49E771A08C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F15975B3-75A3-541E-B21F-0B49E771A08C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3C8946CA-E21D-593A-A496-AFEB90F31AAE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3C8946CA-E21D-593A-A496-AFEB90F31AAE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3C8946CA-E21D-593A-A496-AFEB90F31AAE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3C8946CA-E21D-593A-A496-AFEB90F31AAE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EB142650-6849-54F8-9F20-4155B2F5FF43}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EB142650-6849-54F8-9F20-4155B2F5FF43}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EB142650-6849-54F8-9F20-4155B2F5FF43}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EB142650-6849-54F8-9F20-4155B2F5FF43}.Release|Any CPU.Build.0 = Release|Any CPU
+		{993B8BB3-09CB-50D4-A970-BE7C156039F1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{993B8BB3-09CB-50D4-A970-BE7C156039F1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{993B8BB3-09CB-50D4-A970-BE7C156039F1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{993B8BB3-09CB-50D4-A970-BE7C156039F1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{49282F6D-2CCB-5A27-9CEF-630EA8F82E49}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{49282F6D-2CCB-5A27-9CEF-630EA8F82E49}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{49282F6D-2CCB-5A27-9CEF-630EA8F82E49}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{49282F6D-2CCB-5A27-9CEF-630EA8F82E49}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{EF64210D-4E74-52F6-BB18-C1CF2DDCA593} = {33993DC7-9D81-545E-9D7A-99B4EC17A0F9}
+		{1EADC6A8-D2FC-5803-B31C-9FCAB6508543} = {33993DC7-9D81-545E-9D7A-99B4EC17A0F9}
+		{7DFC606B-3033-55D1-A670-E7C4D3821AE4} = {33993DC7-9D81-545E-9D7A-99B4EC17A0F9}
+		{9899C9D4-B29C-5C0E-BC64-C9E45E3C1DE8} = {33993DC7-9D81-545E-9D7A-99B4EC17A0F9}
+		{8A52CF42-53EA-543F-A354-2B956A4B131C} = {33993DC7-9D81-545E-9D7A-99B4EC17A0F9}
+		{F15975B3-75A3-541E-B21F-0B49E771A08C} = {33993DC7-9D81-545E-9D7A-99B4EC17A0F9}
+		{3C8946CA-E21D-593A-A496-AFEB90F31AAE} = {33993DC7-9D81-545E-9D7A-99B4EC17A0F9}
+		{EB142650-6849-54F8-9F20-4155B2F5FF43} = {33993DC7-9D81-545E-9D7A-99B4EC17A0F9}
+		{993B8BB3-09CB-50D4-A970-BE7C156039F1} = {33993DC7-9D81-545E-9D7A-99B4EC17A0F9}
+		{49282F6D-2CCB-5A27-9CEF-630EA8F82E49} = {4B37BF14-CD49-5D08-B6B6-EA5DB3982E2F}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {61EC5A4E-190C-569A-A6E9-67B5F1A0C253}
+	EndGlobalSection
+EndGlobal

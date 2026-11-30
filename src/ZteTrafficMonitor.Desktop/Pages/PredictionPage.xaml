@@ -1,0 +1,61 @@
+<UserControl x:Class="ZteTrafficMonitor.Desktop.Pages.PredictionPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="6">
+      <TextBlock Style="{StaticResource H1}" Text="{DynamicResource Nav_Prediction}" />
+      <UniformGrid Columns="3">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Pred_Expected}" />
+            <TextBlock x:Name="ExpectedText" Style="{StaticResource BigValue}" />
+            <TextBlock x:Name="ExpectedPctText" Style="{StaticResource Label}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Pred_Remaining}" />
+            <TextBlock x:Name="RemainingText" Style="{StaticResource BigValue}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Pred_Exhaustion}" />
+            <TextBlock x:Name="ExhaustionText" Style="{StaticResource BigValue}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Pred_AvgDaily}" />
+            <TextBlock x:Name="AvgText" Style="{StaticResource BigValue}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Pred_RecentAvg}" />
+            <TextBlock x:Name="RecentText" Style="{StaticResource BigValue}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Pred_Trend}" />
+            <TextBlock x:Name="TrendText" Style="{StaticResource BigValue}" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Pred_How}" />
+          <TextBlock x:Name="ExplanationText" Style="{StaticResource Body}" />
+          <TextBlock x:Name="ConfidenceText" Style="{StaticResource Label}" Margin="0,8,0,0" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Pred_Unusual}" />
+          <TextBlock x:Name="UnusualText" Style="{StaticResource Body}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

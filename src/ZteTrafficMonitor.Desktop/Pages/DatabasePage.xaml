@@ -1,0 +1,60 @@
+<UserControl x:Class="ZteTrafficMonitor.Desktop.Pages.DatabasePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="6">
+      <TextBlock Style="{StaticResource H1}" Text="{DynamicResource Nav_Database}" />
+      <UniformGrid Columns="2">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Db_Info}" />
+            <TextBlock x:Name="PathText" Style="{StaticResource Body}" />
+            <TextBlock x:Name="SizeText" Style="{StaticResource Body}" />
+            <TextBlock x:Name="SchemaText" Style="{StaticResource Body}" />
+            <TextBlock x:Name="CountsText" Style="{StaticResource Body}" />
+            <WrapPanel Margin="0,8,0,0">
+              <Button Content="{DynamicResource Db_Integrity}" Click="Integrity_Click" />
+              <Button Content="{DynamicResource Db_Consistency}" Click="Consistency_Click" Style="{StaticResource SecondaryButton}" />
+              <Button Content="{DynamicResource Db_OpenFolder}" Click="OpenFolder_Click" Style="{StaticResource SecondaryButton}" />
+            </WrapPanel>
+            <TextBlock x:Name="CheckText" Style="{StaticResource Label}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Db_Retention}" />
+            <CheckBox x:Name="AutoBackupCheck" Content="{DynamicResource Db_AutoBackup}" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Db_BackupHours}" />
+            <TextBox x:Name="BackupHoursBox" Width="100" HorizontalAlignment="Left" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Db_KeepCount}" />
+            <TextBox x:Name="KeepBox" Width="100" HorizontalAlignment="Left" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Db_RawDays}" />
+            <TextBox x:Name="RawDaysBox" Width="100" HorizontalAlignment="Left" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Db_IntervalDays}" />
+            <TextBox x:Name="IntervalDaysBox" Width="100" HorizontalAlignment="Left" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Db_RetentionNote}" />
+            <Button Content="{DynamicResource Common_Save}" Click="SaveRetention_Click" HorizontalAlignment="Left" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Db_Backups}" />
+          <WrapPanel>
+            <Button Content="{DynamicResource Db_BackupNow}" Click="BackupNow_Click" />
+            <Button Content="{DynamicResource Db_Restore}" Click="Restore_Click" Style="{StaticResource SecondaryButton}" />
+            <Button Content="{DynamicResource Db_OpenBackups}" Click="OpenBackups_Click" Style="{StaticResource SecondaryButton}" />
+          </WrapPanel>
+          <TextBlock x:Name="BackupStatusText" Style="{StaticResource Label}" />
+          <DataGrid x:Name="BackupsGrid" MaxHeight="320">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{StaticResource Col_File}" Binding="{Binding Name}" Width="2*" />
+              <DataGridTextColumn Header="{StaticResource Col_Time}" Binding="{Binding Time}" Width="*" />
+              <DataGridTextColumn Header="{StaticResource Col_Size}" Binding="{Binding Size}" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

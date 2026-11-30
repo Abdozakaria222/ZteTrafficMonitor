@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>ZteTrafficMonitor.Service</RootNamespace>
+    <AssemblyName>ZteTrafficMonitor.Service</AssemblyName>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZteTrafficMonitor.Core\ZteTrafficMonitor.Core.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Data\ZteTrafficMonitor.Data.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.RouterIntegration\ZteTrafficMonitor.RouterIntegration.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Collection\ZteTrafficMonitor.Collection.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Accounting\ZteTrafficMonitor.Accounting.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Reporting\ZteTrafficMonitor.Reporting.csproj" />
+  </ItemGroup>
+
+</Project>

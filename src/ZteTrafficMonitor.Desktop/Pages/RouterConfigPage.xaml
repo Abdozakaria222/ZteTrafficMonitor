@@ -1,0 +1,101 @@
+<UserControl x:Class="ZteTrafficMonitor.Desktop.Pages.RouterConfigPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="6">
+      <TextBlock Style="{StaticResource H1}" Text="{DynamicResource Nav_Router}" />
+      <UniformGrid Columns="2">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Router_Connection}" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Router_Ip}" />
+            <TextBox x:Name="HostBox" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Router_Protocol}" />
+            <ComboBox x:Name="ProtocolCombo" HorizontalAlignment="Left" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Router_User}" />
+            <TextBox x:Name="UserBox" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Router_Password}" />
+            <PasswordBox x:Name="PasswordInput" />
+            <TextBlock x:Name="CredentialStateText" Style="{StaticResource Label}" />
+            <WrapPanel>
+              <Button Content="{DynamicResource Router_Save}" Click="Save_Click" />
+              <Button Content="{DynamicResource Router_Test}" Click="Test_Click" />
+              <Button Content="{DynamicResource Router_Clear}" Click="ClearCredentials_Click" Style="{StaticResource SecondaryButton}" />
+            </WrapPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Router_SecurityNote}" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Router_Sources}" />
+            <CheckBox x:Name="WebCheck" Content="{DynamicResource Router_UseWeb}" />
+            <CheckBox x:Name="UpnpCheck" Content="{DynamicResource Router_UseUpnp}" />
+            <CheckBox x:Name="SnmpCheck" Content="{DynamicResource Router_UseSnmp}" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Router_Community}" />
+            <TextBox x:Name="CommunityBox" Width="200" HorizontalAlignment="Left" />
+            <CheckBox x:Name="LocalCheck" Content="{DynamicResource Router_UseLocal}" />
+            <CheckBox x:Name="ReleaseCheck" Content="{DynamicResource Router_Release}" />
+            <CheckBox x:Name="EstimateCheck" Content="{DynamicResource Router_Estimate}" />
+            <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Router_EstimateNote}" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Router_Diagnostic}" />
+          <TextBlock Style="{StaticResource Body}" Text="{DynamicResource Router_DiagnosticText}" />
+          <CheckBox x:Name="ActiveTestCheck" Content="{DynamicResource Router_ActiveTest}" />
+          <WrapPanel>
+            <Button x:Name="DiagButton" Content="{DynamicResource Router_RunDiagnostic}" Click="Diagnostic_Click" />
+            <Button Content="{DynamicResource Router_OpenReports}" Click="OpenReports_Click" Style="{StaticResource SecondaryButton}" />
+          </WrapPanel>
+          <TextBox x:Name="LogBox" IsReadOnly="True" Height="220" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" />
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Router_Info}" />
+          <TextBlock x:Name="ModelText" Style="{StaticResource Body}" />
+          <TextBlock x:Name="FirmwareText" Style="{StaticResource Body}" />
+          <TextBlock x:Name="ProfileText" Style="{StaticResource Label}" />
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Router_Capabilities}" />
+          <TextBlock x:Name="CapsNote" Style="{StaticResource Label}" />
+          <DataGrid x:Name="CapsGrid" RowHeight="NaN">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{StaticResource Col_Feature}" Binding="{Binding Title}" Width="2*">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="{StaticResource Col_Status}" Binding="{Binding Status}" Width="*" />
+              <DataGridTextColumn Header="{StaticResource Col_Method}" Binding="{Binding Method}" Width="2*">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="{StaticResource Col_Evidence}" Binding="{Binding Evidence}" Width="4*">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="{StaticResource Col_Tested}" Binding="{Binding Tested}" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

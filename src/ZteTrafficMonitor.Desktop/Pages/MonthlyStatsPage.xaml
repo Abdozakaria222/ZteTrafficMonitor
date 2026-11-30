@@ -1,0 +1,40 @@
+<UserControl x:Class="ZteTrafficMonitor.Desktop.Pages.MonthlyStatsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ZteTrafficMonitor.Desktop.Controls">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="6">
+      <TextBlock Style="{StaticResource H1}" Text="{DynamicResource Nav_Monthly}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Monthly_Count}" VerticalAlignment="Center" Margin="0,0,10,0" />
+          <ComboBox x:Name="CountCombo" SelectionChanged="CountCombo_SelectionChanged" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Monthly_Chart}" />
+          <c:BarChart x:Name="Chart" Height="250" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}">
+        <DataGrid x:Name="CyclesGrid">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="{StaticResource Col_Cycle}" Binding="{Binding Cycle}" Width="2*" />
+            <DataGridTextColumn Header="{StaticResource Common_Download}" Binding="{Binding Down}" Width="*" />
+            <DataGridTextColumn Header="{StaticResource Common_Upload}" Binding="{Binding Up}" Width="*" />
+            <DataGridTextColumn Header="{StaticResource Col_Accounted}" Binding="{Binding Accounted}" Width="*" />
+            <DataGridTextColumn Header="{StaticResource Col_Package}" Binding="{Binding Package}" Width="*" />
+            <DataGridTextColumn Header="{StaticResource Col_Used}" Binding="{Binding Used}" Width="70" />
+            <DataGridTextColumn Header="{StaticResource Col_Remaining}" Binding="{Binding Remaining}" Width="*" />
+            <DataGridTextColumn Header="{StaticResource Col_AvgDay}" Binding="{Binding AvgDay}" Width="*" />
+            <DataGridTextColumn Header="{StaticResource Col_Recovered}" Binding="{Binding Recovered}" Width="*" />
+            <DataGridTextColumn Header="{StaticResource Col_Missing}" Binding="{Binding Missing}" Width="*" />
+            <DataGridTextColumn Header="{StaticResource Col_State}" Binding="{Binding State}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Border>
+      <TextBlock Style="{StaticResource Label}" Margin="8" Text="{DynamicResource Monthly_Note}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

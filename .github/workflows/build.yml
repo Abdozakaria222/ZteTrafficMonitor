@@ -1,0 +1,72 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore ZteTrafficMonitor.sln
+
+      - name: Build
+        run: dotnet build ZteTrafficMonitor.sln -c Release --no-restore
+
+      - name: Test (simulated test environment - no router needed)
+        run: dotnet test tests/ZteTrafficMonitor.Tests/ZteTrafficMonitor.Tests.csproj -c Release --no-build --logger "trx;LogFileName=test-results.trx" --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-results
+          path: TestResults
+
+      - name: Publish standalone release
+        if: github.event_name != 'pull_request'
+        shell: cmd
+        run: Publish.bat --skip-tests
+
+      - name: Upload release zip
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v5
+        with:
+          name: ZteTrafficMonitor-win-x64
+          path: release/ZteTrafficMonitor-*-win-x64.zip
+          if-no-files-found: error
+
+  release:
+    # Pushing a tag such as v1.0.0 publishes the tested zip as a GitHub release.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: ZteTrafficMonitor-win-x64
+          path: dist
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "ZTE Traffic Monitor $GITHUB_REF_NAME" \
+            --notes "Self-contained Windows 10/11 x64 build (no .NET installation needed). Extract the zip and run Install.bat as administrator. Guide: docs/GUIDE.ar.md (Arabic) and docs/INSTALLATION.md (English)."

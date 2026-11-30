@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ZteTrafficMonitor.Reporting</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- PDF generation. Free Community license for individuals and organisations under USD 1M revenue. -->
+    <PackageReference Include="QuestPDF" Version="2025.12.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZteTrafficMonitor.Core\ZteTrafficMonitor.Core.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Data\ZteTrafficMonitor.Data.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Accounting\ZteTrafficMonitor.Accounting.csproj" />
+  </ItemGroup>
+
+</Project>

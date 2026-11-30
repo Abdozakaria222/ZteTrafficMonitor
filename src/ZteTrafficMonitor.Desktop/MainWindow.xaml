@@ -1,0 +1,95 @@
+<Window x:Class="ZteTrafficMonitor.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ZTE Traffic Monitor"
+        Width="1360" Height="860" MinWidth="1080" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Brush.Window}"
+        Foreground="{DynamicResource Brush.Text}"
+        FontFamily="Segoe UI" FontSize="13">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="236" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+
+    <Border Grid.Column="0" Background="{DynamicResource Brush.Nav}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,1,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="18,18,16,12">
+          <TextBlock Text="{DynamicResource App_Title}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Brush.Accent}" TextWrapping="Wrap" />
+          <TextBlock Text="{DynamicResource App_Subtitle}" Style="{StaticResource Label}" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="14,8,14,14">
+          <Button x:Name="LanguageButton" Content="{DynamicResource Nav_SwitchLanguage}" Click="LanguageButton_Click" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Stretch" />
+          <Button x:Name="ThemeButton" Content="{DynamicResource Nav_SwitchTheme}" Click="ThemeButton_Click" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <ListBox x:Name="NavList" BorderThickness="0" Background="Transparent"
+                 ItemContainerStyle="{StaticResource NavItem}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 SelectionChanged="NavList_SelectionChanged">
+          <ListBoxItem Tag="dashboard" Content="{DynamicResource Nav_Dashboard}" />
+          <ListBoxItem Tag="live" Content="{DynamicResource Nav_Live}" />
+          <ListBoxItem Tag="consumption" Content="{DynamicResource Nav_Consumption}" />
+          <ListBoxItem Tag="devices" Content="{DynamicResource Nav_Devices}" />
+          <ListBoxItem Tag="device" Content="{DynamicResource Nav_DeviceDetails}" />
+          <ListBoxItem Tag="daily" Content="{DynamicResource Nav_Daily}" />
+          <ListBoxItem Tag="monthly" Content="{DynamicResource Nav_Monthly}" />
+          <ListBoxItem Tag="reports" Content="{DynamicResource Nav_Reports}" />
+          <ListBoxItem Tag="prediction" Content="{DynamicResource Nav_Prediction}" />
+          <ListBoxItem Tag="router" Content="{DynamicResource Nav_Router}" />
+          <ListBoxItem Tag="service" Content="{DynamicResource Nav_Service}" />
+          <ListBoxItem Tag="alerts" Content="{DynamicResource Nav_Alerts}" />
+          <ListBoxItem Tag="database" Content="{DynamicResource Nav_Database}" />
+          <ListBoxItem Tag="settings" Content="{DynamicResource Nav_Settings}" />
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Column="1">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <WrapPanel Grid.Row="0" Margin="14,12,14,4">
+        <Border Style="{StaticResource Chip}">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="RouterDot" Width="9" Height="9" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Brush.Missing}" />
+            <TextBlock x:Name="RouterText" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Chip}">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="InternetDot" Width="9" Height="9" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Brush.Missing}" />
+            <TextBlock x:Name="InternetText" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Chip}">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="ServiceDot" Width="9" Height="9" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Brush.Missing}" />
+            <TextBlock x:Name="ServiceText" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Chip}">
+          <TextBlock x:Name="SyncText" VerticalAlignment="Center" />
+        </Border>
+        <Border Style="{StaticResource Chip}">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="DbDot" Width="9" Height="9" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Brush.Good}" />
+            <TextBlock x:Name="DbText" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </WrapPanel>
+
+      <Border Grid.Row="1" x:Name="Banner" Visibility="Collapsed" Background="{DynamicResource Brush.Banner}" CornerRadius="8" Margin="14,4,14,4" Padding="12,6">
+        <DockPanel>
+          <Button x:Name="BannerAction" DockPanel.Dock="Right" Click="BannerAction_Click" Margin="8,2,0,2" />
+          <TextBlock x:Name="BannerText" Foreground="{DynamicResource Brush.BannerText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+
+      <ContentControl Grid.Row="2" x:Name="PageHost" Margin="8,0,8,8" Focusable="False" />
+    </Grid>
+  </Grid>
+</Window>

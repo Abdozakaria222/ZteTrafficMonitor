@@ -1,0 +1,79 @@
+<UserControl x:Class="ZteTrafficMonitor.Desktop.Pages.DevicesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid Margin="6">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="300" />
+    </Grid.ColumnDefinitions>
+
+    <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Style="{StaticResource H1}" Text="{DynamicResource Nav_Devices}" />
+
+    <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Card}">
+      <WrapPanel>
+        <StackPanel Margin="0,0,14,0">
+          <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Dev_Search}" />
+          <TextBox x:Name="SearchBox" Width="200" TextChanged="SearchBox_TextChanged" />
+        </StackPanel>
+        <StackPanel Margin="0,0,14,0">
+          <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Dev_Filter}" />
+          <ComboBox x:Name="FilterCombo" SelectionChanged="FilterCombo_SelectionChanged" />
+        </StackPanel>
+        <StackPanel Margin="0,0,14,0">
+          <TextBlock Style="{StaticResource Label}" Text="{DynamicResource Dev_Sort}" />
+          <ComboBox x:Name="SortCombo" SelectionChanged="SortCombo_SelectionChanged" MinWidth="180" />
+        </StackPanel>
+        <Button Content="{DynamicResource Dev_Details}" Click="Details_Click" VerticalAlignment="Bottom" />
+        <Button Content="{DynamicResource Dev_Rename}" Click="Rename_Click" VerticalAlignment="Bottom" Style="{StaticResource SecondaryButton}" />
+        <Button Content="{DynamicResource Dev_ToggleKnown}" Click="ToggleKnown_Click" VerticalAlignment="Bottom" Style="{StaticResource SecondaryButton}" />
+        <Button Content="{DynamicResource Dev_Quota}" Click="Quota_Click" VerticalAlignment="Bottom" Style="{StaticResource SecondaryButton}" />
+      </WrapPanel>
+    </Border>
+
+    <Border Grid.Row="2" Grid.ColumnSpan="2" x:Name="NoteBorder" Style="{StaticResource Card}" Visibility="Collapsed">
+      <TextBlock x:Name="NoteText" Style="{StaticResource Label}" />
+    </Border>
+
+    <Border Grid.Row="3" Grid.Column="0" Style="{StaticResource Card}" Padding="6">
+      <DataGrid x:Name="DevicesGrid" MouseDoubleClick="DevicesGrid_MouseDoubleClick">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="" Binding="{Binding StatusDot}" Width="28" />
+          <DataGridTextColumn Header="{StaticResource Col_Name}" Binding="{Binding Name}" Width="2*" />
+          <DataGridTextColumn Header="{StaticResource Col_Mac}" Binding="{Binding Mac}" Width="130" />
+          <DataGridTextColumn Header="{StaticResource Col_Ip}" Binding="{Binding Ip}" SortMemberPath="IpSort" Width="110" />
+          <DataGridTextColumn Header="{StaticResource Col_Connection}" Binding="{Binding Connection}" Width="90" />
+          <DataGridTextColumn Header="{StaticResource Col_Vendor}" Binding="{Binding Vendor}" Width="*" />
+          <DataGridTextColumn Header="{StaticResource Col_CycleDown}" Binding="{Binding CycleDown}" SortMemberPath="CycleDownBytes" Width="95" />
+          <DataGridTextColumn Header="{StaticResource Col_CycleUp}" Binding="{Binding CycleUp}" SortMemberPath="CycleUpBytes" Width="95" />
+          <DataGridTextColumn Header="{StaticResource Col_CycleTotal}" Binding="{Binding CycleTotal}" SortMemberPath="CycleTotalBytes" Width="95" />
+          <DataGridTextColumn Header="{StaticResource Col_Today}" Binding="{Binding Today}" SortMemberPath="TodayBytes" Width="85" />
+          <DataGridTextColumn Header="{StaticResource Col_LastSeen}" Binding="{Binding LastSeen}" SortMemberPath="LastSeenMs" Width="125" />
+          <DataGridTextColumn Header="{StaticResource Col_Known}" Binding="{Binding Known}" Width="60" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </Border>
+
+    <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Dev_Top10}" />
+        <ItemsControl x:Name="TopList">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <DockPanel Margin="0,3">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding CycleTotal}" Foreground="{DynamicResource Brush.TextMuted}" Margin="8,0,0,0" />
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock x:Name="TopNote" Style="{StaticResource Label}" Margin="0,8,0,0" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

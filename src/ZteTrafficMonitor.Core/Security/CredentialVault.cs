@@ -1,0 +1,116 @@
+using System.Runtime.Versioning;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace ZteTrafficMonitor.Core.Security;
+
+public sealed record RouterCredentials(string Username, string Password)
+{
+    /// <summary>Never print the password, even by accident (records print all members by default).</summary>
+    public override string ToString() => $"RouterCredentials {{ Username = {Username}, Password = *** }}";
+}
+
+public enum CredentialScope
+{
+    /// <summary>Readable by the Windows service (DPAPI machine key + restricted folder ACL).</summary>
+    Machine,
+
+    /// <summary>Readable only by the current Windows user (portable mode / desktop tools).</summary>
+    CurrentUser,
+}
+
+/// <summary>
+/// Stores router credentials encrypted with Windows DPAPI. The password is never written to
+/// settings, logs, reports or the repository.
+/// </summary>
+[SupportedOSPlatform("windows")]
+public static class CredentialVault
+{
+    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("ZteTrafficMonitor/router-credentials/v1");
+
+    private sealed class Payload
+    {
+        public string Username { get; set; } = string.Empty;
+
+        public string Password { get; set; } = string.Empty;
+    }
+
+    public static void Save(RouterCredentials credentials, CredentialScope scope, string filePath)
+    {
+        ArgumentNullException.ThrowIfNull(credentials);
+        var json = JsonSerializer.Serialize(new Payload { Username = credentials.Username, Password = credentials.Password });
+        var plain = Encoding.UTF8.GetBytes(json);
+        try
+        {
+            var protectedBytes = ProtectedData.Protect(plain, Entropy, ToDpapiScope(scope));
+            var dir = Path.GetDirectoryName(filePath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            var temp = filePath + ".tmp";
+            File.WriteAllBytes(temp, protectedBytes);
+            File.Move(temp, filePath, overwrite: true);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plain);
+        }
+    }
+
+    public static RouterCredentials? Load(CredentialScope scope, string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            return null;
+        }
+
+        byte[]? plain = null;
+        try
+        {
+            var protectedBytes = File.ReadAllBytes(filePath);
+            plain = ProtectedData.Unprotect(protectedBytes, Entropy, ToDpapiScope(scope));
+            var payload = JsonSerializer.Deserialize<Payload>(Encoding.UTF8.GetString(plain));
+            if (payload is null || string.IsNullOrEmpty(payload.Username))
+            {
+                return null;
+            }
+
+            return new RouterCredentials(payload.Username, payload.Password);
+        }
+        catch (CryptographicException)
+        {
+            return null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+        finally
+        {
+            if (plain is not null)
+            {
+                CryptographicOperations.ZeroMemory(plain);
+            }
+        }
+    }
+
+    public static bool Exists(string filePath) => File.Exists(filePath);
+
+    public static void Delete(string filePath)
+    {
+        if (File.Exists(filePath))
+        {
+            File.Delete(filePath);
+        }
+    }
+
+    private static DataProtectionScope ToDpapiScope(CredentialScope scope) =>
+        scope == CredentialScope.Machine ? DataProtectionScope.LocalMachine : DataProtectionScope.CurrentUser;
+}

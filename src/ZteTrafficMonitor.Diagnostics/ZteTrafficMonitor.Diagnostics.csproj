@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>ZteTrafficMonitor.Diagnostics</RootNamespace>
+    <AssemblyName>ZteDiag</AssemblyName>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZteTrafficMonitor.Core\ZteTrafficMonitor.Core.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.Data\ZteTrafficMonitor.Data.csproj" />
+    <ProjectReference Include="..\ZteTrafficMonitor.RouterIntegration\ZteTrafficMonitor.RouterIntegration.csproj" />
+  </ItemGroup>
+
+</Project>
