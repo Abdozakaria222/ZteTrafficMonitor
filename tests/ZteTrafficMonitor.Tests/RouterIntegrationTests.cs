@@ -155,6 +155,26 @@ public class ZteResponseParserTests
         Assert.Contains("wan_internetstatus_lua.lua&TypeUplink=2&pageType=1", tags);
     }
 
+    [Fact]
+    public void LoginTraceDescriptionsNeverContainTokenValues()
+    {
+        var text = ZteSession.Describe(200, "{\"sess_token\":\"SECRET123456\",\"loginErrMsg\":\"\",\"lockingTime\":0}");
+        Assert.DoesNotContain("SECRET123456", text);
+        Assert.Contains("sess_token", text);
+        Assert.Contains("lockingTime='0'", text);
+        Assert.Contains("loginErrMsg=''", text);
+    }
+
+    [Fact]
+    public void PageMarkersRecogniseTheLoginForm()
+    {
+        var markers = ZteSession.PageMarkers("<input type=\"password\" id=\"Frm_Password\"><script>var _sessionTmpToken = \"\\x31\\x32\";</script>");
+        Assert.Contains("Frm_Password", markers);
+        Assert.Contains("password-input", markers);
+        Assert.Contains("_sessionTmpToken", markers);
+        Assert.DoesNotContain("logout_entry", markers);
+    }
+
     [Theory]
     [InlineData("reboot_lua.lua")]
     [InlineData("wizard_tedataNotLogin")]

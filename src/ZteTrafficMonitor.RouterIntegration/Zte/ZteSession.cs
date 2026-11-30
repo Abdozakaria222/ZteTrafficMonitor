@@ -97,6 +97,130 @@ public sealed partial class ZteSession : IDisposable
 
     public int RequestCount { get; private set; }
 
+    /// <summary>
+    /// Step-by-step record of the last login attempt for the diagnostic report. It contains HTTP
+    /// statuses, response formats, JSON key names and page markers - never passwords, tokens or
+    /// cookie values.
+    /// </summary>
+    public List<string> LoginTrace { get; } = new();
+
+    private void TraceStep(string message)
+    {
+        if (LoginTrace.Count < 80)
+        {
+            LoginTrace.Add(message);
+        }
+    }
+
+    private static readonly string[] PageMarkerNames =
+    {
+        "_sessionTmpToken", "loginsceneData", "login_token_json", "login_token", "login_entry", "logout_entry",
+        "Frm_Username", "Frm_Password", "IF_LogOff", "menuView", "menuData", "mainFrame", "frameset", "sha256", "SessionTimeout",
+    };
+
+    /// <summary>Names of well-known login/console markers present in a page (no page content).</summary>
+    public static List<string> PageMarkers(string? html)
+    {
+        var found = new List<string>();
+        if (string.IsNullOrEmpty(html))
+        {
+            return found;
+        }
+
+        foreach (var name in PageMarkerNames)
+        {
+            if (html.Contains(name, StringComparison.OrdinalIgnoreCase))
+            {
+                found.Add(name);
+            }
+        }
+
+        if (Regex.IsMatch(html, @"(?i)type\s*=\s*[""']?password"))
+        {
+            found.Add("password-input");
+        }
+
+        return found;
+    }
+
+    /// <summary>Safe one-line description of a response: status, format, size, title, JSON key names.</summary>
+    public static string Describe(int status, string? body)
+    {
+        var doc = ZteResponseParser.Parse(body);
+        var parts = new List<string> { "HTTP " + status.ToString(CultureInfo.InvariantCulture), doc.Format, (body?.Length ?? 0).ToString(CultureInfo.InvariantCulture) + " bytes" };
+        if (doc.LooksLikeLoginPage)
+        {
+            parts.Add("login page");
+        }
+
+        if (doc.ErrorString is { } err)
+        {
+            parts.Add("IF_ERRORSTR=" + Shorten(err, 40));
+        }
+
+        if (doc.Format == "xml" && doc.RootText is { } rootText)
+        {
+            parts.Add("root text " + rootText.Length.ToString(CultureInfo.InvariantCulture) + " chars");
+        }
+
+        if (doc.InstanceCount > 0)
+        {
+            parts.Add(doc.InstanceCount.ToString(CultureInfo.InvariantCulture) + " records");
+        }
+
+        if (doc.Format == "json")
+        {
+            var obj = ParseJsonObject(body);
+            if (obj.Count > 0)
+            {
+                // Key names only, plus the values of a few non-secret status fields.
+                var keys = obj.Keys.Select(k => k switch
+                {
+                    _ when k.Equals("loginErrMsg", StringComparison.OrdinalIgnoreCase) || k.Equals("promptMsg", StringComparison.OrdinalIgnoreCase)
+                        || k.Equals("lockingTime", StringComparison.OrdinalIgnoreCase) || k.Equals("login_need_refresh", StringComparison.OrdinalIgnoreCase)
+                        || k.Equals("loginErrType", StringComparison.OrdinalIgnoreCase)
+                        => k + "='" + Shorten(GetJsonString(obj, k) ?? string.Empty, 60) + "'",
+                    _ => k,
+                });
+                parts.Add("keys: " + string.Join(",", keys));
+            }
+        }
+
+        var title = Regex.Match(body ?? string.Empty, @"(?is)<title[^>]*>(.*?)</title>");
+        if (title.Success)
+        {
+            parts.Add("title '" + Shorten(Regex.Replace(title.Groups[1].Value, @"\s+", " ").Trim(), 40) + "'");
+        }
+
+        return string.Join(", ", parts);
+    }
+
+    private static string Shorten(string text, int max) => text.Length <= max ? text : text[..max] + "...";
+
+    private string CookieNames()
+    {
+        try
+        {
+            var names = _handler.CookieContainer.GetCookies(new Uri(BaseUrl + "/")).Select(c => c.Name).Distinct().ToList();
+            return names.Count == 0 ? "none" : string.Join(",", names);
+        }
+        catch (UriFormatException)
+        {
+            return "?";
+        }
+    }
+
+    private static string? ExtractTmpToken(string? html)
+    {
+        if (string.IsNullOrEmpty(html))
+        {
+            return null;
+        }
+
+        var m = SessionTmpToken().Match(html);
+        return m.Success ? ZteResponseParser.DecodeJsHexEscapes(m.Groups["t"].Value) : null;
+    }
+
     [GeneratedRegex(@"_sessionTmpToken\s*=\s*""(?<t>[^""]*)""")]
     private static partial Regex SessionTmpToken();
 
@@ -207,9 +331,7 @@ public sealed partial class ZteSession : IDisposable
             return UiFamily;
         }
 
-        var vue = VueMarkers().IsMatch(body);
-        var classic = ClassicMarkers().IsMatch(body);
-        UiFamily = vue && !body.Contains("_sessionTmpToken", StringComparison.Ordinal) ? "vue" : classic ? "classic" : vue ? "vue" : "unknown";
+        UiFamily = ClassifyFamily(body);
         return UiFamily;
     }
 
@@ -228,24 +350,36 @@ public sealed partial class ZteSession : IDisposable
             };
         }
 
+        LoginTrace.Clear();
+
+        // A fresh landing page: the router issues a new pre-login token with it.
+        var (rootStatus, rootBody, _) = await GetAsync("/", ct).ConfigureAwait(false);
+        RootPageHtml = rootBody;
         if (UiFamily == "unknown")
         {
-            await DetectFamilyAsync(ct).ConfigureAwait(false);
+            UiFamily = ClassifyFamily(rootBody);
         }
 
-        LoginOutcome outcome;
-        if (UiFamily == "vue")
+        var tmpToken = ExtractTmpToken(rootBody);
+        TraceStep("GET / -> " + Describe(rootStatus, rootBody) + "; markers: [" + string.Join(",", PageMarkers(rootBody))
+                  + "]; _sessionTmpToken " + (tmpToken is null ? "absent" : "present") + "; cookies: " + CookieNames());
+
+        // Try the login the landing page itself uses first. A second method is tried only when the
+        // first one could not be performed or the router accepted it without opening a session;
+        // an explicit refusal (wrong password, lock, too many sessions) stops immediately.
+        var vueFirst = UiFamily == "vue"
+                       || rootBody.Contains("login_token_json", StringComparison.OrdinalIgnoreCase)
+                       || rootBody.Contains("loginsceneData", StringComparison.OrdinalIgnoreCase);
+        LoginOutcome outcome = new() { Family = UiFamily, Message = "No login method could be performed." };
+        foreach (var method in vueFirst ? new[] { "vue", "classic" } : new[] { "classic", "vue" })
         {
-            outcome = await LoginVueAsync(username, password, ct).ConfigureAwait(false);
-            if (!outcome.Success && !outcome.WrongCredentials && !outcome.MaxSessionsReached && outcome.LockedForSeconds is null)
+            outcome = method == "vue"
+                ? await LoginVueAsync(username, password, tmpToken, ct).ConfigureAwait(false)
+                : await LoginClassicAsync(username, password, tmpToken, ct).ConfigureAwait(false);
+            if (outcome.Success || outcome.WrongCredentials || outcome.MaxSessionsReached || outcome.LockedForSeconds is > 0)
             {
-                // Token endpoint missing: the firmware may still use the classic login.
-                outcome = await LoginClassicAsync(username, password, ct).ConfigureAwait(false);
+                break;
             }
-        }
-        else
-        {
-            outcome = await LoginClassicAsync(username, password, ct).ConfigureAwait(false);
         }
 
         if (!outcome.Success && (outcome.WrongCredentials || outcome.LockedForSeconds is > 0))
@@ -255,15 +389,24 @@ public sealed partial class ZteSession : IDisposable
         }
 
         IsLoggedIn = outcome.Success;
+        TraceStep("Result: " + (outcome.Success ? "logged in" : "not logged in") + " - " + outcome.Message);
         return outcome;
+    }
+
+    private static string ClassifyFamily(string body)
+    {
+        var vue = VueMarkers().IsMatch(body);
+        var classic = ClassicMarkers().IsMatch(body);
+        return vue && !body.Contains("_sessionTmpToken", StringComparison.Ordinal) ? "vue" : classic ? "classic" : vue ? "vue" : "unknown";
     }
 
     /// <summary>Clears the protective login pause (call after the user saved new credentials).</summary>
     public void ResetLoginBlock() => LoginBlockedUntilUtc = null;
 
-    private async Task<LoginOutcome> LoginClassicAsync(string username, string password, CancellationToken ct)
+    private async Task<LoginOutcome> LoginClassicAsync(string username, string password, string? tmpToken, CancellationToken ct)
     {
         var (entryStatus, entryBody, _) = await GetAsync("/?_type=loginData&_tag=login_entry", ct).ConfigureAwait(false);
+        TraceStep("classic: GET login_entry -> " + Describe(entryStatus, entryBody));
         if (entryStatus >= 400)
         {
             return new LoginOutcome { Family = "classic", Message = $"login_entry returned HTTP {entryStatus}." };
@@ -277,50 +420,74 @@ public sealed partial class ZteSession : IDisposable
             return new LoginOutcome { Family = "classic", LockedForSeconds = locking, Message = $"The router has locked logins for {locking} s (too many failed attempts)." };
         }
 
-        var (tokenStatus, tokenBody, _) = await GetAsync("/?_type=loginData&_tag=login_token&_=" + NextCacheBuster(), ct).ConfigureAwait(false);
-        var tokenDoc = ZteResponseParser.Parse(tokenBody);
-        var loginToken = tokenDoc.RootText;
-        if (tokenStatus >= 400 || string.IsNullOrWhiteSpace(loginToken))
+        // The router's own page posts one of these as _sessionTOKEN, depending on the firmware.
+        var candidates = new List<(string Source, string Token)>();
+        if (!string.IsNullOrEmpty(sessToken))
         {
-            return new LoginOutcome { Family = "classic", Message = "The router did not issue a login token (login_token endpoint unavailable)." };
+            candidates.Add(("login_entry sess_token", sessToken));
         }
 
-        var form = new List<KeyValuePair<string, string>>
+        if (!string.IsNullOrEmpty(tmpToken) && tmpToken != sessToken)
         {
-            new("action", "login"),
-            new("Password", Sha256Hex(password + loginToken)),
-            new("Username", username),
-            new("_sessionTOKEN", sessToken ?? string.Empty),
-        };
-
-        var (postStatus, postBody) = await PostFormAsync("/?_type=loginData&_tag=login_entry", form, ct).ConfigureAwait(false);
-        var result = ParseJsonObject(postBody);
-        var err = GetJsonString(result, "loginErrMsg", "loginErrType", "errMsg");
-        var newToken = GetJsonString(result, "sess_token", "_sessionToken");
-        if (!string.IsNullOrWhiteSpace(newToken))
-        {
-            SessionToken = newToken;
+            candidates.Add(("landing page _sessionTmpToken", tmpToken));
         }
 
-        if (postStatus >= 400)
+        if (candidates.Count == 0)
         {
-            return new LoginOutcome { Family = "classic", Message = $"Login POST returned HTTP {postStatus}." };
+            candidates.Add(("none (empty)", string.Empty));
         }
 
-        if (!string.IsNullOrWhiteSpace(err))
+        foreach (var (source, sessionToken) in candidates)
         {
-            return Classify(err, "classic", GetJsonInt(result, "lockingTime"));
+            var (tokenStatus, tokenBody, _) = await GetAsync("/?_type=loginData&_tag=login_token&_=" + NextCacheBuster(), ct).ConfigureAwait(false);
+            TraceStep("classic: GET login_token -> " + Describe(tokenStatus, tokenBody));
+            var loginToken = ZteResponseParser.Parse(tokenBody).RootText;
+            if (tokenStatus >= 400 || string.IsNullOrWhiteSpace(loginToken))
+            {
+                return new LoginOutcome { Family = "classic", Message = "The router did not issue a login token (login_token endpoint unavailable)." };
+            }
+
+            var form = new List<KeyValuePair<string, string>>
+            {
+                new("action", "login"),
+                new("Password", Sha256Hex(password + loginToken)),
+                new("Username", username),
+                new("_sessionTOKEN", sessionToken),
+            };
+
+            var (postStatus, postBody) = await PostFormAsync("/?_type=loginData&_tag=login_entry", form, ct).ConfigureAwait(false);
+            TraceStep("classic: POST login_entry (_sessionTOKEN from " + source + ") -> " + Describe(postStatus, postBody) + "; cookies: " + CookieNames());
+            var result = ParseJsonObject(postBody);
+            var err = GetJsonString(result, "loginErrMsg", "loginErrType", "errMsg");
+            var newToken = GetJsonString(result, "sess_token", "_sessionToken");
+            if (!string.IsNullOrWhiteSpace(newToken))
+            {
+                SessionToken = newToken;
+            }
+
+            if (postStatus >= 400)
+            {
+                return new LoginOutcome { Family = "classic", Message = $"Login POST returned HTTP {postStatus}." };
+            }
+
+            if (!string.IsNullOrWhiteSpace(err))
+            {
+                return Classify(err, "classic", GetJsonInt(result, "lockingTime"));
+            }
+
+            if (await VerifyLoggedInAsync(ct).ConfigureAwait(false))
+            {
+                return new LoginOutcome { Success = true, Family = "classic", Message = "Logged in with the router's SHA-256 token login (session token from " + source + ")." };
+            }
         }
 
-        var verified = await VerifyLoggedInAsync(ct).ConfigureAwait(false);
-        return verified
-            ? new LoginOutcome { Success = true, Family = "classic", Message = "Logged in with the router's SHA-256 token login." }
-            : new LoginOutcome { Family = "classic", Message = "The router accepted the request but the session is not authenticated." };
+        return new LoginOutcome { Family = "classic", Message = "The router accepted the login request but did not open an authenticated session (see the login trace in the report)." };
     }
 
-    private async Task<LoginOutcome> LoginVueAsync(string username, string password, CancellationToken ct)
+    private async Task<LoginOutcome> LoginVueAsync(string username, string password, string? tmpToken, CancellationToken ct)
     {
         var (status, body, _) = await GetAsync("/?_type=loginsceneData&_tag=login_token_json&_=" + NextCacheBuster(), ct).ConfigureAwait(false);
+        TraceStep("vue: GET login_token_json -> " + Describe(status, body));
         if (status >= 400)
         {
             return new LoginOutcome { Family = "vue", Message = $"login_token_json returned HTTP {status}." };
@@ -339,10 +506,12 @@ public sealed partial class ZteSession : IDisposable
             new("action", "login"),
             new("Username", username),
             new("Password", Sha256Hex(password + loginToken)),
-            new("_sessionTOKEN", sessionToken ?? SessionToken ?? string.Empty),
+            new("_sessionTOKEN", sessionToken ?? tmpToken ?? SessionToken ?? string.Empty),
         };
 
         var (postStatus, postBody) = await PostFormAsync("/?_type=loginData&_tag=login_entry", form, ct).ConfigureAwait(false);
+        TraceStep("vue: POST login_entry (_sessionTOKEN from " + (sessionToken is not null ? "login_token_json" : tmpToken is not null ? "landing page _sessionTmpToken" : "none") + ") -> "
+                  + Describe(postStatus, postBody) + "; cookies: " + CookieNames());
         var result = ParseJsonObject(postBody);
         var errType = GetJsonString(result, "loginErrType", "loginErrMsg", "errMsg");
         var newToken = GetJsonString(result, "sess_token", "_sessionToken");
@@ -391,39 +560,52 @@ public sealed partial class ZteSession : IDisposable
         };
     }
 
-    /// <summary>A session is authenticated when the root page no longer shows the login form.</summary>
+    /// <summary>
+    /// A session counts as authenticated only when a protected status page answers with real
+    /// content. The landing page alone is not enough: on some firmwares it never shows the login
+    /// form in plain HTML, which earlier made a refused login look successful.
+    /// </summary>
     public async Task<bool> VerifyLoggedInAsync(CancellationToken ct)
     {
         var (status, body, _) = await GetAsync("/", ct).ConfigureAwait(false);
+        TraceStep("verify: GET / -> " + Describe(status, body) + "; markers: [" + string.Join(",", PageMarkers(body)) + "]");
         if (status >= 400)
         {
             return false;
         }
 
         RootPageHtml = body;
-        var m = SessionTmpToken().Match(body);
-        if (m.Success)
+        var tmp = ExtractTmpToken(body);
+        if (tmp is not null)
         {
-            SessionToken = ZteResponseParser.DecodeJsHexEscapes(m.Groups["t"].Value);
+            SessionToken = tmp;
         }
 
-        var hasPasswordInput = Regex.IsMatch(body, @"(?i)type\s*=\s*[""']password[""']");
-        var hasLoginForm = body.Contains("Frm_Username", StringComparison.OrdinalIgnoreCase)
-                           || body.Contains("login_entry", StringComparison.OrdinalIgnoreCase) && hasPasswordInput;
-        if (!hasLoginForm)
+        var rootIsLogin = ZteResponseParser.Parse(body).LooksLikeLoginPage
+                          || body.Contains("Frm_Username", StringComparison.OrdinalIgnoreCase);
+
+        if (UiFamily == "vue")
         {
-            return true;
+            var (vueStatus, vueBody, _) = await GetAsync("/?_type=vueData&_tag=vue_home_device_data_no_update_sess&_=" + NextCacheBuster(), ct).ConfigureAwait(false);
+            var vueDoc = ZteResponseParser.Parse(vueBody);
+            TraceStep("verify: vueData home -> " + Describe(vueStatus, vueBody));
+            if (vueStatus < 400 && vueDoc.Format is "json" or "xml" && !vueDoc.IsSessionTimeout && !vueDoc.IsError)
+            {
+                return true;
+            }
         }
 
-        // Some firmwares keep the same landing page; confirm with a harmless status read instead.
-        var (viewStatus, _) = await GetViewAsync("statusMgr", ct).ConfigureAwait(false);
-        if (viewStatus >= 400)
+        var (viewStatus, viewBody) = await GetViewAsync("statusMgr", ct).ConfigureAwait(false);
+        var viewDoc = ZteResponseParser.Parse(viewBody);
+        TraceStep("verify: menuView statusMgr -> " + Describe(viewStatus, viewBody));
+        if (viewStatus < 400)
         {
-            return false;
+            // The status page exists: it decides.
+            return viewBody.Length > 0 && !viewDoc.LooksLikeLoginPage && !viewDoc.IsSessionTimeout;
         }
 
-        var (dataStatus, doc, _) = await GetDataAsync("menuData", "devmgr_statusmgr_lua.lua", ct).ConfigureAwait(false);
-        return dataStatus < 400 && doc.Format == "xml" && !doc.IsSessionTimeout && doc.InstanceCount > 0;
+        // No status page on this firmware: fall back to the landing page.
+        return !rootIsLogin;
     }
 
     /// <summary>Best-effort logout so the router's limited admin sessions are released.</summary>
@@ -471,6 +653,11 @@ public sealed partial class ZteSession : IDisposable
         if (status < 400)
         {
             LastView = view;
+            if (ZteResponseParser.Parse(body).LooksLikeLoginPage)
+            {
+                // The router answered with its login page: the session is no longer valid.
+                IsLoggedIn = false;
+            }
         }
 
         return (status, body);

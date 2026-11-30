@@ -127,6 +127,9 @@ public sealed class CompatibilityTester
                         "vue" => "Vue-based ZTE console (vueData/vuejsonData endpoints).",
                         _ => "Could not identify the console type from the landing page.",
                     });
+
+                Log("Reading how the router's login page logs in (read-only)...");
+                report.LoginPageAnalysis = await LoginPageAnalyzer.AnalyzeAsync(session, ct).ConfigureAwait(false);
             }
 
             // ------------------------------------------------------------ 2. authentication
@@ -139,6 +142,12 @@ public sealed class CompatibilityTester
                 Log("Logging in with the router's own login procedure...");
                 var outcome = await session.LoginAsync(options.Credentials.Username, options.Credentials.Password, ct).ConfigureAwait(false);
                 loggedIn = outcome.Success;
+                report.LoginTrace = session.LoginTrace.ToList();
+                foreach (var step in report.LoginTrace)
+                {
+                    Log("  login: " + step);
+                }
+
                 Add("router.auth", "Authentication (router's own login)",
                     outcome.Success ? CapabilityStatus.FullySupported : CapabilityStatus.NotSupported,
                     outcome.Family == "vue" ? "loginsceneData token + SHA-256(password+token)" : "login_token + SHA-256(password+token)",

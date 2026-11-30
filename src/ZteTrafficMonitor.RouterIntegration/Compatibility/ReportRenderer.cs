@@ -86,6 +86,34 @@ public static class ReportRenderer
             sb.AppendLine("Skipped for safety (never requested): " + string.Join(", ", report.SkippedForSafety.Take(80)));
         }
 
+        if (report.LoginTrace.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Login trace (no passwords, tokens or cookie values)");
+            sb.AppendLine();
+            sb.AppendLine("```");
+            foreach (var line in report.LoginTrace)
+            {
+                sb.AppendLine(Redactor.RedactSecrets(line));
+            }
+
+            sb.AppendLine("```");
+        }
+
+        if (report.LoginPageAnalysis.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Login page analysis (router firmware code, token values masked)");
+            sb.AppendLine();
+            sb.AppendLine("```");
+            foreach (var line in report.LoginPageAnalysis)
+            {
+                sb.AppendLine(Redactor.RedactSecrets(line));
+            }
+
+            sb.AppendLine("```");
+        }
+
         sb.AppendLine();
         sb.AppendLine("## Log");
         sb.AppendLine();
@@ -120,6 +148,8 @@ public static class ReportRenderer
             results = report.Results.Select(r => new { r.Feature, status = StatusLabel(r.Status), r.Method }),
             endpoints = report.Inventory.Select(i => new { i.Type, i.Tag, i.View, i.HttpStatus, i.Format, i.Instances, objects = i.ObjectFields, i.Purposes }),
             skipped = report.SkippedForSafety,
+            loginTrace = report.LoginTrace,
+            loginPage = report.LoginPageAnalysis,
         };
         var json = JsonSerializer.Serialize(shareable, new JsonSerializerOptions { WriteIndented = true });
         return Redactor.RedactForSharing(json);

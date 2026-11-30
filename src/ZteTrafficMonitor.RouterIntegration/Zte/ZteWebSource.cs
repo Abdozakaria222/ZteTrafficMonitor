@@ -14,6 +14,7 @@ public sealed partial class ZteWebSource : IDataSource
 {
     private readonly ZteSessionOptions _sessionOptions;
     private readonly Func<RouterCredentials?> _credentials;
+    private readonly Func<string?>? _credentialProblem;
     private readonly Func<ZteProfile?> _loadProfile;
     private readonly Action<ZteProfile>? _saveProfile;
     private readonly bool _releaseAfterPoll;
@@ -27,10 +28,12 @@ public sealed partial class ZteWebSource : IDataSource
         Func<RouterCredentials?> credentials,
         Func<ZteProfile?> loadProfile,
         Action<ZteProfile>? saveProfile,
-        bool releaseSessionAfterPoll)
+        bool releaseSessionAfterPoll,
+        Func<string?>? credentialProblem = null)
     {
         _sessionOptions = sessionOptions;
         _credentials = credentials;
+        _credentialProblem = credentialProblem;
         _loadProfile = loadProfile;
         _saveProfile = saveProfile;
         _releaseAfterPoll = releaseSessionAfterPoll;
@@ -67,7 +70,10 @@ public sealed partial class ZteWebSource : IDataSource
         var creds = _credentials();
         if (creds is null)
         {
-            snapshot.Errors.Add("ZTE web: router credentials are not configured (Router Configuration page).");
+            var problem = _credentialProblem?.Invoke();
+            snapshot.Errors.Add(problem is null
+                ? "ZTE web: router credentials are not configured (Router Configuration page)."
+                : "ZTE web: the saved router password could not be read (" + problem + "). Enter it again on the Router Configuration page and press Save.");
             return;
         }
 

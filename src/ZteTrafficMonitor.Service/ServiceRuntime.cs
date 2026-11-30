@@ -111,9 +111,21 @@ public sealed class ServiceRuntime
             s.Router.EnableSnmp, s.Router.SnmpCommunity, s.Router.SnmpPort, s.Router.EnableLocalAdapter, s.Router.ReleaseSessionAfterEachPoll,
             s.Router.AcceptSelfSignedCertificate, s.Router.PinnedCertificateSha256, s.Router.RequestTimeoutSeconds);
 
+    /// <summary>Why the saved password could not be used (null when it loaded or none is saved).</summary>
+    public string? CredentialProblem { get; private set; }
+
     public RouterCredentials? LoadCredentials()
     {
-        var creds = CredentialVault.Load(CredentialScope.Machine, AppPaths.MachineCredentialFile);
+        var creds = CredentialVault.Load(CredentialScope.Machine, AppPaths.MachineCredentialFile, out var problem);
+        if (problem != CredentialProblem)
+        {
+            CredentialProblem = problem;
+            if (problem is not null)
+            {
+                _logger.LogWarning("The saved router password could not be used: {Problem}", problem);
+            }
+        }
+
         if (creds is null)
         {
             return null;
@@ -153,7 +165,7 @@ public sealed class ServiceRuntime
         }
 
         var settings = Settings;
-        _sources = DataSourceFactory.CreateReal(settings, LoadCredentials, key => Store.GetValue(key), (key, value) => Store.SetValue(key, value));
+        _sources = DataSourceFactory.CreateReal(settings, LoadCredentials, key => Store.GetValue(key), (key, value) => Store.SetValue(key, value), () => CredentialProblem);
         _logger.LogInformation("Data sources: {Sources}", string.Join(", ", _sources.Select(s => s.Name)));
         return new CollectionEngine(Store, _sources, () => Settings, SystemClock.Instance, mac => Vendors.Lookup(mac), "service@" + Environment.MachineName);
     }

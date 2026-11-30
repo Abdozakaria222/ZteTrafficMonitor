@@ -15,7 +15,8 @@ public static class DataSourceFactory
         AppSettings settings,
         Func<RouterCredentials?> credentials,
         Func<string, string?> loadValue,
-        Action<string, string> saveValue)
+        Action<string, string> saveValue,
+        Func<string?>? credentialProblem = null)
     {
         var r = settings.Router;
         var timeout = TimeSpan.FromSeconds(r.RequestTimeoutSeconds);
@@ -36,7 +37,8 @@ public static class DataSourceFactory
                 credentials,
                 () => ZteProfile.FromJson(loadValue(ZteProfile.SettingsKey)),
                 profile => saveValue(ZteProfile.SettingsKey, profile.ToJson()),
-                r.ReleaseSessionAfterEachPoll));
+                r.ReleaseSessionAfterEachPoll,
+                credentialProblem));
         }
 
         if (r.EnableUpnp)

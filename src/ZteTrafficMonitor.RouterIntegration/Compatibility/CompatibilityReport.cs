@@ -68,6 +68,12 @@ public sealed class CompatibilityReport
 
     public List<string> Log { get; set; } = new();
 
+    /// <summary>How the router's login page logs in (endpoint references, masked code excerpts).</summary>
+    public List<string> LoginPageAnalysis { get; set; } = new();
+
+    /// <summary>Each login request and how the router answered (no passwords, tokens or cookie values).</summary>
+    public List<string> LoginTrace { get; set; } = new();
+
     public CapabilityStatus StatusOf(string feature) =>
         Results.FirstOrDefault(r => r.Feature == feature)?.Status ?? CapabilityStatus.NotTested;
 

@@ -60,8 +60,12 @@ public static class CredentialVault
         }
     }
 
-    public static RouterCredentials? Load(CredentialScope scope, string filePath)
+    public static RouterCredentials? Load(CredentialScope scope, string filePath) => Load(scope, filePath, out _);
+
+    /// <summary>Loads the credentials; <paramref name="problem"/> explains why a saved file could not be used.</summary>
+    public static RouterCredentials? Load(CredentialScope scope, string filePath, out string? problem)
     {
+        problem = null;
         if (!File.Exists(filePath))
         {
             return null;
@@ -75,21 +79,30 @@ public static class CredentialVault
             var payload = JsonSerializer.Deserialize<Payload>(Encoding.UTF8.GetString(plain));
             if (payload is null || string.IsNullOrEmpty(payload.Username))
             {
+                problem = "the saved file contains no user name";
                 return null;
             }
 
             return new RouterCredentials(payload.Username, payload.Password);
         }
-        catch (CryptographicException)
+        catch (CryptographicException ex)
         {
+            problem = "decryption failed: " + ex.Message;
             return null;
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            problem = "unreadable content: " + ex.Message;
             return null;
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException ex)
         {
+            problem = "access denied: " + ex.Message;
+            return null;
+        }
+        catch (IOException ex)
+        {
+            problem = "file error: " + ex.Message;
             return null;
         }
         finally

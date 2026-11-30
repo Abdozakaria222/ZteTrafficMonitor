@@ -60,11 +60,18 @@ public sealed class PortableCollector : IDisposable
             }
 
             sources.Clear();
+            string? credentialProblem = null;
             sources.AddRange(DataSourceFactory.CreateReal(
                 settings(),
-                () => CredentialVault.Load(CredentialScope.CurrentUser, AppPaths.UserCredentialFile),
+                () =>
+                {
+                    var creds = CredentialVault.Load(CredentialScope.CurrentUser, AppPaths.UserCredentialFile, out var problem);
+                    credentialProblem = problem;
+                    return creds;
+                },
                 key => store.GetValue(key),
-                (key, value) => store.SetValue(key, value)));
+                (key, value) => store.SetValue(key, value),
+                () => credentialProblem));
             return new CollectionEngine(store, sources, settings, SystemClock.Instance, AppState.VendorLookup, owner);
         }
 

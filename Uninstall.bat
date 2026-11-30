@@ -38,6 +38,7 @@ if not errorlevel 1 (
 )
 
 taskkill /im ZteTrafficMonitor.exe /f >nul 2>&1
+netsh advfirewall firewall delete rule name="ZTE Traffic Monitor (UPnP discovery)" >nul 2>&1
 reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v ZteTrafficMonitorTray /f >nul 2>&1
 del /q "%ProgramData%\Microsoft\Windows\Start Menu\Programs\ZTE Traffic Monitor.lnk" >nul 2>&1
 

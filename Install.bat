@@ -83,10 +83,18 @@ rem ---- permissions
 rem  data: the service and local users (the dashboard reads the history and saves settings)
 icacls "%DATADIR%" /grant "*S-1-5-32-545:(OI)(CI)M" /T /C /Q >nul
 icacls "%DATADIR%" /grant "NT SERVICE\%SERVICE%:(OI)(CI)M" /T /C /Q >nul
-rem  secrets: only SYSTEM, Administrators and this service (the router password, DPAPI-encrypted)
+rem  secrets: only SYSTEM, Administrators and this service (the router password, DPAPI-encrypted).
+rem  /reset first removes the "Users" entry that the /T grant above also put on this folder.
+icacls "%DATADIR%\secrets" /reset /T /C /Q >nul
 icacls "%DATADIR%\secrets" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "NT SERVICE\%SERVICE%:(OI)(CI)M" /T /C /Q >nul
 if errorlevel 1 (
     echo Warning: could not restrict the permissions of the secrets folder.
+)
+
+rem ---- Windows Firewall: let UPnP discovery replies from the local network reach the app
+netsh advfirewall firewall delete rule name="ZTE Traffic Monitor (UPnP discovery)" >nul 2>&1
+for %%E in (ZteTrafficMonitor.Service.exe ZteTrafficMonitor.exe ZteDiag.exe) do (
+    netsh advfirewall firewall add rule name="ZTE Traffic Monitor (UPnP discovery)" dir=in action=allow protocol=UDP remoteip=LocalSubnet program="%INSTALLDIR%\%%E" >nul 2>&1
 )
 
 rem ---- Start menu shortcut
