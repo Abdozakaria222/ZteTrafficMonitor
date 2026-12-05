@@ -203,6 +203,7 @@ public sealed class CollectionEngine
                           + " are used again: a counter frozen at its 32-bit maximum now only leaves a gap until it moves again.";
                 TrafficStore.AddEvent(c, tx, "accounting-source", msg, nowMs);
                 result.Events.Add(msg);
+                RestoreDisabledPrimary(c, tx, disabled.Split('|', StringSplitOptions.RemoveEmptyEntries), nowMs, result);
             }
 
             TrafficStore.SetValue(c, tx, StateRules, CurrentRules.ToString(CultureInfo.InvariantCulture));
@@ -379,6 +380,52 @@ public sealed class CollectionEngine
 
         TrafficStore.SetValue(c, tx, StateLastCycle, nowMs.ToString(CultureInfo.InvariantCulture));
         tx.Commit();
+    }
+
+    /// <summary>
+    /// While the old rule had stopped using the accounting source, that source kept storing its
+    /// own measured intervals - only the internet total stopped receiving them. They are real
+    /// measurements of the same counter, so they are added to the total now (each interval once:
+    /// intervals already in the total have the same start and are skipped).
+    /// </summary>
+    private void RestoreDisabledPrimary(SqliteConnection c, SqliteTransaction tx, IEnumerable<string> disabled, long nowMs, CycleResult result)
+    {
+        var primary = TrafficStore.GetValue(c, tx, StatePrimary);
+        if (primary is null || !disabled.Contains(primary, StringComparer.Ordinal) || TrafficStore.GetSourceId(c, tx, primary) is not { } sourceId)
+        {
+            return;
+        }
+
+        var since = ParseLong(TrafficStore.GetValue(c, tx, StatePrimarySince)) ?? 0;
+        long restored = 0;
+        long bytes = 0;
+        long? first = null;
+        long? last = null;
+        foreach (var interval in TrafficStore.GetIntervalsSince(c, tx, sourceId, since))
+        {
+            if (_store.AddInterval(c, tx, _wanTotalId, interval))
+            {
+                restored++;
+                bytes += interval.DownloadBytes + interval.UploadBytes;
+                first ??= interval.StartMs;
+                last = interval.EndMs;
+            }
+        }
+
+        foreach (var gap in TrafficStore.GetGapsSince(c, tx, sourceId, first ?? long.MaxValue))
+        {
+            TrafficStore.AddGap(c, tx, _wanTotalId, gap);
+        }
+
+        if (restored > 0)
+        {
+            string Local(long ms) => TimeUtil.FromMs(ms).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            var msg = "Restored " + ByteUnits.FormatSmart(bytes, DisplayUnit.GB) + " of internet usage measured by '" + primary + "' between "
+                      + Local(first!.Value) + " and " + Local(last!.Value) + " (" + restored.ToString(CultureInfo.InvariantCulture)
+                      + " intervals) that the old rule had left out of the total.";
+            TrafficStore.AddEvent(c, tx, "accounting-source", msg, nowMs);
+            result.Events.Add(msg);
+        }
     }
 
     private static string? ChoosePrimary(SqliteConnection c, SqliteTransaction tx, RouterSnapshot snapshot, AppSettings settings, HashSet<string> unusable, long nowMs, CycleResult result)

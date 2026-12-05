@@ -430,4 +430,46 @@ public class CollectionEngineTests
         Assert.Contains(first.Events, e => e.Contains("used again", StringComparison.Ordinal));
         Assert.True(string.IsNullOrEmpty(store.GetValue("state.unusable_sources")));
     }
+
+    [Fact]
+    public async Task UsageMeasuredWhileTheOldRuleHadDisabledTheSourceIsRestoredOnce()
+    {
+        var store = TestSupport.CreateStore();
+        var clock = new ManualClock(TestSupport.Start);
+        var settings = TestSupport.Settings();
+        var wan = new ScriptedWanSource { Down = 1_000_000_000, Up = 10_000_000, SessionSeconds = 100_000 };
+        var engine = new CollectionEngine(store, new IDataSource[] { wan }, () => settings, clock, null, "test-collector");
+        var wanTotal = store.WanTotalSourceId();
+        long down = 1_000_000_000;
+        long session = 100_000;
+
+        async Task<CycleResult> Step(long addDown)
+        {
+            clock.Advance(TimeSpan.FromSeconds(60));
+            down += addDown;
+            session += 60;
+            (wan.Down, wan.SessionSeconds) = (down, session);
+            return await engine.RunCycleAsync(CancellationToken.None);
+        }
+
+        await engine.RunCycleAsync(CancellationToken.None); // baseline; becomes the accounting source
+        await Step(50_000_000);                              // counted in the total
+
+        // What version 1 did after seeing the counter frozen: the source kept recording, the total did not.
+        store.SetValue("state.unusable_sources", "wan:upnp");
+        var disabled = await Step(70_000_000);
+        await Step(30_000_000);
+        Assert.Null(disabled.AccountingSourceKey);
+        Assert.Equal(50_000_000, store.GetTotals(wanTotal, "2000-01-01", "2100-12-31").DownloadBytes);
+
+        // Upgrade to version 2 of the rules.
+        store.SetValue("state.accounting_rules", "1");
+        var upgraded = await Step(10_000_000);
+        await Step(5_000_000);
+
+        Assert.Equal("wan:upnp", upgraded.AccountingSourceKey);
+        Assert.Contains(upgraded.Events, e => e.StartsWith("Restored", StringComparison.Ordinal));
+        Assert.Equal(165_000_000, store.GetTotals(wanTotal, "2000-01-01", "2100-12-31").DownloadBytes);
+    }
 }
+

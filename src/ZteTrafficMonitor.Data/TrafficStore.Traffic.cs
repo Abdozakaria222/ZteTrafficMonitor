@@ -143,6 +143,20 @@ public sealed partial class TrafficStore
             sourceId, gap.StartMs, gap.EndMs, gap.Reason, gap.Recovered);
     }
 
+    /// <summary>Intervals of a source that start at or after <paramref name="fromMs"/>, oldest first.</summary>
+    public static List<IntervalResult> GetIntervalsSince(SqliteConnection c, SqliteTransaction? tx, long sourceId, long fromMs) =>
+        Sql.Query(c, tx,
+            "SELECT start_ms, end_ms, down_bytes, up_bytes, quality, note FROM traffic_intervals WHERE source_id = $p0 AND start_ms >= $p1 ORDER BY start_ms",
+            r => new IntervalResult(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2), r.GetInt64(3), (DataQuality)r.Int(4), r.Str(5)),
+            sourceId, fromMs);
+
+    /// <summary>Gaps of a source that start at or after <paramref name="fromMs"/>, oldest first.</summary>
+    public static List<GapResult> GetGapsSince(SqliteConnection c, SqliteTransaction? tx, long sourceId, long fromMs) =>
+        Sql.Query(c, tx,
+            "SELECT start_ms, end_ms, reason, recovered FROM monitoring_gaps WHERE source_id = $p0 AND start_ms >= $p1 ORDER BY start_ms",
+            r => new GapResult(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetInt64(3) != 0),
+            sourceId, fromMs);
+
     public List<IntervalRow> GetIntervals(long sourceId, long fromMs, long toMs, int limit = 5000)
     {
         using var c = Open();
