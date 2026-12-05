@@ -281,6 +281,10 @@ public partial class MainWindow : Window
             action = Loc.T("Banner_OpenRouter");
             _bannerAction = "router";
         }
+        else if (s?.WanCounterFrozenSinceUtc is { } frozen)
+        {
+            text = Loc.F("Banner_WanFrozen", frozen.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+        }
 
         Banner.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
         BannerText.Text = text ?? string.Empty;

@@ -74,6 +74,12 @@ public sealed class CompatibilityReport
     /// <summary>Each login request and how the router answered (no passwords, tokens or cookie values).</summary>
     public List<string> LoginTrace { get; set; } = new();
 
+    /// <summary>
+    /// State of the monitoring on this PC when the diagnostic ran (accounting source, frozen
+    /// counters, recent accounting events), added by the dashboard from its database.
+    /// </summary>
+    public List<string> MonitoringState { get; set; } = new();
+
     public CapabilityStatus StatusOf(string feature) =>
         Results.FirstOrDefault(r => r.Feature == feature)?.Status ?? CapabilityStatus.NotTested;
 

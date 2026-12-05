@@ -349,4 +349,85 @@ public class CollectionEngineTests
         Assert.True(accounted <= h.Router.GroundTruthDown);
         Assert.Equal(h.Router.GroundTruthDown - lost, accounted);
     }
+
+    /// <summary>A WAN counter source whose readings are scripted by the test (SIMULATED).</summary>
+    private sealed class ScriptedWanSource : IDataSource
+    {
+        public long? Down { get; set; }
+
+        public long? Up { get; set; }
+
+        public long? SessionSeconds { get; set; }
+
+        public string Name => "scripted-wan";
+
+        public bool IsSimulation => true;
+
+        public Task CollectAsync(Core.Models.RouterSnapshot snapshot, CancellationToken cancellationToken)
+        {
+            snapshot.RouterReachable = true;
+            snapshot.Counters.Add(new Core.Models.CounterReading("wan:upnp", CounterKind.Wan, "WAN (UPnP IGD)", Down, Up, 32, SessionSeconds, Origin: "UPnP"));
+            return Task.CompletedTask;
+        }
+
+        public Task ReleaseAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    [Fact]
+    public async Task FrozenCounterLeavesAGapAndAccountingContinuesAfterItRestarts()
+    {
+        const long max = CounterDeltaCalculator.Max32;
+        var store = TestSupport.CreateStore();
+        var clock = new ManualClock(TestSupport.Start);
+        var settings = TestSupport.Settings();
+        var wan = new ScriptedWanSource { Down = 4_000_000_000, Up = 100_000_000, SessionSeconds = 3600 };
+        var engine = new CollectionEngine(store, new IDataSource[] { wan }, () => settings, clock, null, "test-collector");
+        var wanTotal = store.WanTotalSourceId();
+
+        async Task<CycleResult> Step(long? down, long? up, long? session)
+        {
+            clock.Advance(TimeSpan.FromSeconds(60));
+            (wan.Down, wan.Up, wan.SessionSeconds) = (down, up, session);
+            return await engine.RunCycleAsync(CancellationToken.None);
+        }
+
+        await engine.RunCycleAsync(CancellationToken.None); // baseline
+        await Step(4_200_000_000, 100_500_000, 3660);      // +200 MB
+        await Step(max, 101_000_000, 3720);                // reaches the 32-bit maximum
+        var frozen = await Step(max, 101_500_000, 3780);   // frozen: a gap, not a disabled source
+        var stillFrozen = await Step(max, 102_000_000, 3840);
+        var restarted = await Step(5_000_000, 600_000, 30); // internet connection reconnected
+
+        Assert.Equal("wan:upnp", frozen.AccountingSourceKey);
+        Assert.NotNull(frozen.WanCounterFrozenSinceMs);
+        Assert.Equal(frozen.WanCounterFrozenSinceMs, stillFrozen.WanCounterFrozenSinceMs);
+        Assert.Equal("wan:upnp", restarted.AccountingSourceKey);
+        Assert.Null(restarted.WanCounterFrozenSinceMs);
+        Assert.Contains(restarted.Events, e => e.Contains("moving again", StringComparison.Ordinal));
+
+        var total = store.GetTotals(wanTotal, "2000-01-01", "2100-12-31");
+        Assert.Equal(200_000_000L + (max - 4_200_000_000) + 5_000_000, total.DownloadBytes);
+        Assert.True(store.GetMissingSeconds(wanTotal, 0, TimeUtil.ToMs(clock.UtcNow)) >= 120);
+        Assert.Single(store.GetEvents(500), e => (e.Detail ?? string.Empty).Contains("stopped at 4294967295", StringComparison.Ordinal));
+        Assert.True(string.IsNullOrEmpty(store.GetValue("state.unusable_sources")));
+    }
+
+    [Fact]
+    public async Task SourceDisabledByTheOldFrozenCounterRuleIsUsedAgain()
+    {
+        var store = TestSupport.CreateStore();
+        store.SetValue("state.unusable_sources", "wan:upnp");
+        var clock = new ManualClock(TestSupport.Start);
+        var settings = TestSupport.Settings();
+        var wan = new ScriptedWanSource { Down = 1_000_000, Up = 1_000, SessionSeconds = 600 };
+        var engine = new CollectionEngine(store, new IDataSource[] { wan }, () => settings, clock, null, "test-collector");
+
+        var first = await engine.RunCycleAsync(CancellationToken.None);
+
+        Assert.Equal("wan:upnp", first.AccountingSourceKey);
+        Assert.Contains(first.Events, e => e.Contains("used again", StringComparison.Ordinal));
+        Assert.True(string.IsNullOrEmpty(store.GetValue("state.unusable_sources")));
+    }
 }

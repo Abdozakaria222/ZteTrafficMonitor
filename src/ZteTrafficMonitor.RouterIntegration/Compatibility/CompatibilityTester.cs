@@ -350,7 +350,7 @@ public sealed class CompatibilityTester
                     "WANCommonInterfaceConfig GetTotalBytesReceived/Sent",
                     saturated
                         ? "Counters are frozen at 4294967295 (firmware saturates instead of wrapping) - unusable."
-                        : $"32-bit counters (wrap every 4 GiB, handled automatically). Change during test: down {ByteUnits.FormatSmart(upnpWan.DeltaDown, DisplayUnit.MB)}, up {ByteUnits.FormatSmart(upnpWan.DeltaUp, DisplayUnit.MB)}.");
+                        : $"32-bit counters: past about 4 GB they either wrap around (handled) or, on some firmwares, stop at 4294967295 until the internet connection restarts (that period is recorded as Missing). Change during test: down {ByteUnits.FormatSmart(upnpWan.DeltaDown, DisplayUnit.MB)}, up {ByteUnits.FormatSmart(upnpWan.DeltaUp, DisplayUnit.MB)}.");
             }
             else
             {

@@ -77,7 +77,41 @@ public sealed partial class ZteSession : IDisposable
         BaseUrl = (options.UseHttps ? "https://" : "http://") + options.Host;
     }
 
-    public string BaseUrl { get; }
+    /// <summary>
+    /// Scheme and host the session talks to. Starts from the options; switches to HTTPS when the
+    /// router redirects its web interface there (its HTTP and HTTPS sessions use separate cookies,
+    /// so a login over HTTP is not valid on the HTTPS pages it redirects to).
+    /// </summary>
+    public string BaseUrl { get; private set; }
+
+    /// <summary>Address that answered the last GET after redirects.</summary>
+    public Uri? LastFinalUri { get; private set; }
+
+    private bool AdoptRedirectedScheme()
+    {
+        var target = RedirectedBase(LastFinalUri, _options.Host, BaseUrl);
+        if (target is null)
+        {
+            return false;
+        }
+
+        BaseUrl = target;
+        return true;
+    }
+
+    /// <summary>The HTTPS address to continue on when the router redirected the same host there; otherwise null.</summary>
+    public static string? RedirectedBase(Uri? final, string host, string baseUrl)
+    {
+        if (final is null
+            || !string.Equals(final.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(final.Host, host, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var target = final.Scheme + "://" + final.Authority;
+        return string.Equals(target, baseUrl, StringComparison.OrdinalIgnoreCase) ? null : target;
+    }
 
     public string Host => _options.Host;
 
@@ -341,6 +375,7 @@ public sealed partial class ZteSession : IDisposable
             RequestCount++;
             CaptureXsrf(response);
             LastHttpNote = HttpNote(requested, response);
+            LastFinalUri = response.RequestMessage?.RequestUri ?? requested;
             var body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             return ((int)response.StatusCode, body, response.Content.Headers.ContentType?.MediaType);
         }
@@ -393,6 +428,7 @@ public sealed partial class ZteSession : IDisposable
     public async Task<string> DetectFamilyAsync(CancellationToken ct)
     {
         var (status, body, _) = await GetAsync("/", ct).ConfigureAwait(false);
+        AdoptRedirectedScheme();
         RootPageHtml = body;
         if (status >= 400 && string.IsNullOrEmpty(body))
         {
@@ -423,6 +459,11 @@ public sealed partial class ZteSession : IDisposable
 
         // A fresh landing page: the router issues a new pre-login token with it.
         var (rootStatus, rootBody, _) = await GetAsync("/", ct).ConfigureAwait(false);
+        if (AdoptRedirectedScheme())
+        {
+            TraceStep("The router redirects its web interface to " + BaseUrl + "; the login continues there.", withHttpNote: false);
+        }
+
         RootPageHtml = rootBody;
         if (UiFamily == "unknown")
         {

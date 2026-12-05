@@ -145,6 +145,43 @@ public partial class RouterConfigPage : UserControl, IPage
     }
 
     /// <summary>
+    /// What the monitoring has been doing with the internet counters: the accounting source, any
+    /// counter frozen at its 32-bit maximum, and recent accounting and internet-counter events.
+    /// Events of device and LAN/Wi-Fi counters (which can carry device names) are left out.
+    /// </summary>
+    private static System.Collections.Generic.List<string> MonitoringState(Data.TrafficStore store)
+    {
+        var lines = new System.Collections.Generic.List<string>();
+        try
+        {
+            string Local(long ms) => TimeUtil.FromMs(ms).ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            var since = long.TryParse(store.GetValue("state.accounting_source_since_ms"), out var s) ? " (since " + Local(s) + ")" : string.Empty;
+            lines.Add("Accounting source: " + (store.GetValue("state.accounting_source") ?? "none") + since);
+            var disabled = store.GetValue("state.unusable_sources");
+            lines.Add("Sources disabled for good: " + (string.IsNullOrEmpty(disabled) ? "none" : disabled));
+            foreach (var source in store.GetSources().Where(x => x.Kind == CounterKind.Wan))
+            {
+                var frozen = long.TryParse(store.GetValue(Collection.CollectionEngine.StateFrozenPrefix + source.Key), out var f) ? "frozen at its 32-bit maximum since " + Local(f) : "counting";
+                lines.Add("WAN counter " + source.Key + ": " + frozen + "; last sample " + (source.LastSampleMs is { } last ? Local(last) : "never"));
+            }
+
+            var wanEvents = store.GetEvents(3000)
+                .Where(e => e.Kind is "accounting-source" or "router-reboot" or "diagnostic"
+                            || (e.Kind == "counter" && (e.Detail ?? string.Empty).StartsWith("WAN", StringComparison.Ordinal)))
+                .Take(40)
+                .ToList();
+            lines.Add("Recent events (" + wanEvents.Count + ", newest first):");
+            lines.AddRange(wanEvents.Select(e => "  " + Local(e.TimestampMs) + "  " + e.Kind + ": " + e.Detail));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            lines.Add("Monitoring state could not be read: " + ex.Message);
+        }
+
+        return lines;
+    }
+
+    /// <summary>
     /// Writes the result of "Test connection" to the diagnostics folder so it can be shared. It
     /// holds HTTP statuses, response formats and page markers only: no password, token or cookie value.
     /// </summary>
@@ -290,6 +327,11 @@ public partial class RouterConfigPage : UserControl, IPage
             await PauseCollectorAsync();
             var progress = new Progress<string>(Log);
             var report = await Task.Run(() => new CompatibilityTester().RunAsync(options, progress, CancellationToken.None));
+            if (!AppState.SimulationMode)
+            {
+                report.MonitoringState = MonitoringState(AppState.Store);
+            }
+
             var files = ReportRenderer.WriteFiles(report, AppPaths.DiagnosticsDir);
             if (!AppState.SimulationMode)
             {

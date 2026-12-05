@@ -92,6 +92,12 @@ public sealed class ServiceStatusDto
     public int ConsecutiveFailures { get; set; }
 
     public long? RouterUptimeSeconds { get; set; }
+
+    /// <summary>
+    /// Since when the internet counter used for accounting has been frozen at its 32-bit maximum
+    /// (traffic is not measured until it restarts); null while it counts normally.
+    /// </summary>
+    public DateTimeOffset? WanCounterFrozenSinceUtc { get; set; }
 }
 
 public sealed class LivePointDto

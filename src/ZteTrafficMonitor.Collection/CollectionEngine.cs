@@ -31,6 +31,9 @@ public sealed class CycleResult
 
     public bool RouterRebootDetected { get; set; }
 
+    /// <summary>Set while the accounting source's counter is frozen at its 32-bit maximum.</summary>
+    public long? WanCounterFrozenSinceMs { get; set; }
+
     public List<string> Events { get; } = new();
 
     public bool Success => Snapshot.RouterReachable && Snapshot.Counters.Count > 0;
@@ -49,6 +52,16 @@ public sealed class CollectionEngine
     private const string StatePrimarySince = "state.accounting_source_since_ms";
     private const string StateUnusable = "state.unusable_sources";
     private const string StateLastCycle = "state.last_cycle_ms";
+
+    /// <summary>Per source: when its 32-bit counter was first seen frozen at 4294967295.</summary>
+    public const string StateFrozenPrefix = "state.frozen_since_ms:";
+
+    /// <summary>
+    /// Version of the accounting rules stored with the data. Version 2: a counter frozen at its
+    /// 32-bit maximum is a temporary gap, no longer a reason to stop using the source for good.
+    /// </summary>
+    private const string StateRules = "state.accounting_rules";
+    private const int CurrentRules = 2;
 
     private readonly TrafficStore _store;
     private readonly IReadOnlyList<IDataSource> _sources;
@@ -176,6 +189,25 @@ public sealed class CollectionEngine
             }
         }
 
+        // ---- accounting rules of older versions
+        if ((ParseLong(TrafficStore.GetValue(c, tx, StateRules)) ?? 1) < CurrentRules)
+        {
+            var disabled = TrafficStore.GetValue(c, tx, StateUnusable);
+            if (!string.IsNullOrEmpty(disabled))
+            {
+                // Version 1 stopped using a source for good once its counter froze at 4294967295.
+                // On routers whose UPnP counter freezes after 4 GB until the internet connection
+                // restarts, that silently ended all accounting.
+                TrafficStore.SetValue(c, tx, StateUnusable, string.Empty);
+                var msg = "Counter source(s) " + disabled.Replace("|", ", ", StringComparison.Ordinal)
+                          + " are used again: a counter frozen at its 32-bit maximum now only leaves a gap until it moves again.";
+                TrafficStore.AddEvent(c, tx, "accounting-source", msg, nowMs);
+                result.Events.Add(msg);
+            }
+
+            TrafficStore.SetValue(c, tx, StateRules, CurrentRules.ToString(CultureInfo.InvariantCulture));
+        }
+
         // ---- choose the accounting (WAN total) source
         var unusable = new HashSet<string>(
             (TrafficStore.GetValue(c, tx, StateUnusable) ?? string.Empty).Split('|', StringSplitOptions.RemoveEmptyEntries),
@@ -264,14 +296,50 @@ public sealed class CollectionEngine
                 }
             }
 
+            var frozenKey = StateFrozenPrefix + reading.SourceKey;
+            var frozenSince = ParseLong(TrafficStore.GetValue(c, tx, frozenKey));
             foreach (var e in delta.Events.Where(e => !e.StartsWith("Baseline", StringComparison.Ordinal) || reading.Kind == CounterKind.Wan))
             {
+                // A frozen counter is reported once, below, not every cycle.
+                if (delta.Saturated)
+                {
+                    continue;
+                }
+
                 TrafficStore.AddEvent(c, tx, "counter", reading.DisplayName + ": " + e, nowMs);
+                if (reading.Kind == CounterKind.Wan)
+                {
+                    result.Events.Add(reading.DisplayName + ": " + e);
+                }
             }
 
-            if (delta.Saturated && unusable.Add(reading.SourceKey))
+            // A 32-bit counter frozen at 4294967295 (firmwares that read a larger internal counter
+            // into 32 bits) cannot measure until it restarts - for UPnP usually when the internet
+            // connection reconnects. Its period is a gap; the source itself stays in use.
+            if (delta.Saturated)
             {
-                TrafficStore.SetValue(c, tx, StateUnusable, string.Join("|", unusable));
+                if (frozenSince is null)
+                {
+                    frozenSince = previous?.TimestampMs ?? nowMs;
+                    TrafficStore.SetValue(c, tx, frozenKey, frozenSince.Value.ToString(CultureInfo.InvariantCulture));
+                    var msg = reading.DisplayName + ": the counter stopped at 4294967295, the largest value it can show (about 4 GB). "
+                              + "Traffic is not measured until the counter restarts; this period is recorded as Missing.";
+                    TrafficStore.AddEvent(c, tx, "counter", msg, nowMs);
+                    result.Events.Add(msg);
+                }
+
+                if (isPrimary)
+                {
+                    result.WanCounterFrozenSinceMs = frozenSince;
+                }
+            }
+            else if (frozenSince is not null && delta.Accepted)
+            {
+                TrafficStore.SetValue(c, tx, frozenKey, string.Empty);
+                var msg = reading.DisplayName + ": the counter is moving again after being frozen since "
+                          + TimeUtil.FromMs(frozenSince.Value).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + ".";
+                TrafficStore.AddEvent(c, tx, "counter", msg, nowMs);
+                result.Events.Add(msg);
             }
         }
 

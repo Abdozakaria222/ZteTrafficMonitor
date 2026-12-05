@@ -202,6 +202,7 @@ public sealed class ServiceRuntime
             return;
         }
 
+        LogCycle(result);
         var settings = Settings;
         try
         {
@@ -227,6 +228,34 @@ public sealed class ServiceRuntime
         catch (Exception ex)
         {
             _logger.LogWarning("Post-cycle processing failed: {Message}", ex.Message);
+        }
+    }
+
+    private string _lastCycleNotes = string.Empty;
+
+    /// <summary>
+    /// Writes what matters for support to the service log: accounting decisions and counter
+    /// events, and the sources' notes and errors whenever they change (not every cycle).
+    /// </summary>
+    private void LogCycle(CycleResult result)
+    {
+        foreach (var e in result.Events)
+        {
+            _logger.LogInformation("Accounting: {Event}", Core.Logging.Redactor.RedactSecrets(e));
+        }
+
+        var notes = string.Join(" | ", result.Snapshot.Errors.Concat(result.Snapshot.Notes).Distinct(StringComparer.Ordinal));
+        if (!string.Equals(notes, _lastCycleNotes, StringComparison.Ordinal))
+        {
+            _lastCycleNotes = notes;
+            if (notes.Length == 0)
+            {
+                _logger.LogInformation("Collection: no problems reported (accounting source {Source}).", result.AccountingSourceKey ?? "none");
+            }
+            else
+            {
+                _logger.LogWarning("Collection: {Notes} (accounting source {Source}).", Core.Logging.Redactor.RedactSecrets(notes), result.AccountingSourceKey ?? "none");
+            }
         }
     }
 

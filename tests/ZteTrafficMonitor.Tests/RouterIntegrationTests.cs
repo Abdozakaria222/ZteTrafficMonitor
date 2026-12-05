@@ -291,6 +291,15 @@ public class ZteResponseParserTests
         Assert.Contains("redirected to http://192.168.1.1/start.ghtml", note);
     }
 
+    [Theory]
+    [InlineData("https://192.168.1.1/", "192.168.1.1", "http://192.168.1.1", "https://192.168.1.1")]
+    [InlineData("https://192.168.1.1:8443/", "192.168.1.1", "http://192.168.1.1", "https://192.168.1.1:8443")]
+    [InlineData("https://192.168.1.1/", "192.168.1.1", "https://192.168.1.1", null)]
+    [InlineData("http://192.168.1.1/", "192.168.1.1", "https://192.168.1.1", null)]
+    [InlineData("https://example.com/", "192.168.1.1", "http://192.168.1.1", null)]
+    public void SessionFollowsTheRoutersRedirectToHttpsOnlyForTheSameHost(string final, string host, string baseUrl, string? expected) =>
+        Assert.Equal(expected, ZteSession.RedirectedBase(new Uri(final), host, baseUrl));
+
     [Fact]
     public void HttpNoteIsEmptyWithoutCookiesOrRedirects()
     {

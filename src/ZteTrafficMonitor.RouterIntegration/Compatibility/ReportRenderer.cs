@@ -114,6 +114,20 @@ public static class ReportRenderer
             sb.AppendLine("```");
         }
 
+        if (report.MonitoringState.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Monitoring state on this PC (accounting source and recent internet-counter events)");
+            sb.AppendLine();
+            sb.AppendLine("```");
+            foreach (var line in report.MonitoringState)
+            {
+                sb.AppendLine(Redactor.RedactSecrets(line));
+            }
+
+            sb.AppendLine("```");
+        }
+
         sb.AppendLine();
         sb.AppendLine("## Log");
         sb.AppendLine();
@@ -150,6 +164,7 @@ public static class ReportRenderer
             skipped = report.SkippedForSafety,
             loginTrace = report.LoginTrace,
             loginPage = report.LoginPageAnalysis,
+            monitoringState = report.MonitoringState,
         };
         var json = JsonSerializer.Serialize(shareable, new JsonSerializerOptions { WriteIndented = true });
         return Redactor.RedactForSharing(json);

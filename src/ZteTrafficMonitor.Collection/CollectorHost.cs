@@ -44,6 +44,7 @@ public sealed class CollectorStatus
                 CredentialProblem = _status.CredentialProblem,
                 ConsecutiveFailures = _status.ConsecutiveFailures,
                 RouterUptimeSeconds = _status.RouterUptimeSeconds,
+                WanCounterFrozenSinceUtc = _status.WanCounterFrozenSinceUtc,
             };
         }
     }
@@ -218,6 +219,7 @@ public sealed class CollectorHost
                 s.InternetConnected = result.Snapshot.InternetReachable;
                 s.RouterUptimeSeconds = result.Snapshot.RouterUptimeSeconds;
                 s.AccountingSource = result.AccountingSourceKey;
+                s.WanCounterFrozenSinceUtc = result.WanCounterFrozenSinceMs is { } frozen ? TimeUtil.FromMs(frozen) : null;
                 s.CurrentDownloadBps = result.DownloadBps;
                 s.CurrentUploadBps = result.UploadBps;
                 if (result.Success)

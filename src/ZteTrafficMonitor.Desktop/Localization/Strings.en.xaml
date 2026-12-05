@@ -26,6 +26,7 @@
   <sys:String x:Key="Banner_NoCredentials">Router credentials are not configured yet.</sys:String>
   <sys:String x:Key="Banner_CredentialUnreadable">The monitoring service cannot read the saved router password ({0}). Enter it again on the Router Configuration page and press Save.</sys:String>
   <sys:String x:Key="Banner_NoWanSource">No internet (WAN) counter has been found yet. Run the compatibility diagnostic on the Router Configuration page.</sys:String>
+  <sys:String x:Key="Banner_WanFrozen">The router's internet counter stopped at its 4 GB limit at {0}. Usage after that is not measured until the counter restarts (usually when the internet connection reconnects).</sys:String>
   <sys:String x:Key="Banner_OpenRouter">Router configuration</sys:String>
   <sys:String x:Key="Banner_ServiceMissing">The background monitoring service is not installed. Run Install.bat as administrator, or collect while this app is open.</sys:String>
   <sys:String x:Key="Banner_ServiceStopped">The monitoring service is stopped - no traffic is being recorded.</sys:String>
