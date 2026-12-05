@@ -27,6 +27,7 @@
   <sys:String x:Key="Banner_CredentialUnreadable">خدمة المراقبة لا تستطيع قراءة كلمة مرور الراوتر المحفوظة ({0}). أدخلها مرة أخرى في صفحة إعدادات الراوتر واضغط حفظ.</sys:String>
   <sys:String x:Key="Banner_NoWanSource">لم يتم العثور على عداد للإنترنت (WAN) بعد. شغّل فحص التوافق من صفحة إعدادات الراوتر.</sys:String>
   <sys:String x:Key="Banner_WanFrozen">عداد الإنترنت في الراوتر وقف عند حده الأقصى (حوالي 4 جيجا) الساعة {0}. الاستهلاك بعد كده مش بيتقاس لحد ما العداد يبدأ من جديد (عادة لما اتصال الإنترنت يتجدد).</sys:String>
+  <sys:String x:Key="Banner_ServiceOutdated">خدمة المراقبة لم تتحدّث: إصدارها {0} وإصدار هذه النافذة {1}. اقفل النافذة وشغّل Install.bat كمسؤول (Run as administrator).</sys:String>
   <sys:String x:Key="Banner_OpenRouter">إعدادات الراوتر</sys:String>
   <sys:String x:Key="Banner_ServiceMissing">خدمة المراقبة في الخلفية غير مثبتة. شغّل Install.bat كمسؤول، أو اجمع البيانات أثناء فتح التطبيق.</sys:String>
   <sys:String x:Key="Banner_ServiceStopped">خدمة المراقبة متوقفة - لا يتم تسجيل أي استهلاك.</sys:String>
@@ -427,6 +428,7 @@
   <sys:String x:Key="Status_ServiceStopped">الخدمة متوقفة</sys:String>
   <sys:String x:Key="Status_Simulation">محاكاة</sys:String>
   <sys:String x:Key="Svc_CollectNow">تجميع الآن</sys:String>
+  <sys:String x:Key="Svc_Versions">الخدمة / هذه النافذة</sys:String>
   <sys:String x:Key="Svc_Control">التحكم</sys:String>
   <sys:String x:Key="Svc_ControlNote">تشغيل أو إيقاف خدمة ويندوز يطلب صلاحيات المسؤول. أوقف المراقبة مؤقتًا قبل فتح صفحة الراوتر لأن الراوتر يسمح بعدد قليل من جلسات المسؤول.</sys:String>
   <sys:String x:Key="Svc_Events">أحداث المراقبة</sys:String>

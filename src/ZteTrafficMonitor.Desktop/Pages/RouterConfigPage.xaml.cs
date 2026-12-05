@@ -156,6 +156,8 @@ public partial class RouterConfigPage : UserControl, IPage
         {
             string Local(long ms) => TimeUtil.FromMs(ms).ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
             var since = long.TryParse(store.GetValue("state.accounting_source_since_ms"), out var s) ? " (since " + Local(s) + ")" : string.Empty;
+            lines.Add("Dashboard version: " + AppInfo.BuildVersion + "; monitoring service version: "
+                      + (AppState.Portable is not null ? "none (the dashboard collects)" : AppState.ServiceStatus?.ServiceVersion ?? "not running"));
             lines.Add("Accounting source: " + (store.GetValue("state.accounting_source") ?? "none") + since);
             var disabled = store.GetValue("state.unusable_sources");
             lines.Add("Sources disabled for good: " + (string.IsNullOrEmpty(disabled) ? "none" : disabled));
@@ -166,7 +168,7 @@ public partial class RouterConfigPage : UserControl, IPage
             }
 
             var wanEvents = store.GetEvents(3000)
-                .Where(e => e.Kind is "accounting-source" or "router-reboot" or "diagnostic"
+                .Where(e => e.Kind is "accounting-source" or "router-reboot" or "diagnostic" or "service"
                             || (e.Kind == "counter" && (e.Detail ?? string.Empty).StartsWith("WAN", StringComparison.Ordinal)))
                 .Take(40)
                 .ToList();

@@ -27,6 +27,7 @@
   <sys:String x:Key="Banner_CredentialUnreadable">The monitoring service cannot read the saved router password ({0}). Enter it again on the Router Configuration page and press Save.</sys:String>
   <sys:String x:Key="Banner_NoWanSource">No internet (WAN) counter has been found yet. Run the compatibility diagnostic on the Router Configuration page.</sys:String>
   <sys:String x:Key="Banner_WanFrozen">The router's internet counter stopped at its 4 GB limit at {0}. Usage after that is not measured until the counter restarts (usually when the internet connection reconnects).</sys:String>
+  <sys:String x:Key="Banner_ServiceOutdated">The monitoring service was not updated: it is version {0}, this window is {1}. Close this window and run Install.bat as administrator.</sys:String>
   <sys:String x:Key="Banner_OpenRouter">Router configuration</sys:String>
   <sys:String x:Key="Banner_ServiceMissing">The background monitoring service is not installed. Run Install.bat as administrator, or collect while this app is open.</sys:String>
   <sys:String x:Key="Banner_ServiceStopped">The monitoring service is stopped - no traffic is being recorded.</sys:String>
@@ -427,6 +428,7 @@
   <sys:String x:Key="Status_ServiceStopped">Service stopped</sys:String>
   <sys:String x:Key="Status_Simulation">SIMULATION</sys:String>
   <sys:String x:Key="Svc_CollectNow">Collect now</sys:String>
+  <sys:String x:Key="Svc_Versions">service / this window</sys:String>
   <sys:String x:Key="Svc_Control">Control</sys:String>
   <sys:String x:Key="Svc_ControlNote">Starting or stopping the Windows service asks for administrator permission. Pause monitoring before using the router's web page, because the router allows only a few admin sessions.</sys:String>
   <sys:String x:Key="Svc_Events">Monitoring events</sys:String>

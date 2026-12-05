@@ -30,7 +30,8 @@ public partial class ServicePage : UserControl, IPage
         var status = PageHelpers.CurrentStatus();
         ModeText.Text = Loc.T("Svc_Mode") + ": " + (AppState.SimulationMode ? Loc.T("Status_Simulation")
             : AppState.Portable is not null ? Loc.T("Status_Portable")
-            : status is null ? Loc.T("Status_ServiceStopped") : Loc.T("Status_ServiceRunning"));
+            : status is null ? Loc.T("Status_ServiceStopped") : Loc.T("Status_ServiceRunning"))
+            + (status is null ? string.Empty : "   (" + Loc.T("Svc_Versions") + ": " + status.ServiceVersion + " / " + AppInfo.BuildVersion + ")");
         StartedText.Text = Loc.T("Svc_Started") + ": " + Fmt.Time(status?.StartedUtc);
         LastAttemptText.Text = Loc.T("Svc_LastAttempt") + ": " + Fmt.Time(status?.LastAttemptUtc);
         LastSuccessText.Text = Loc.T("Status_LastSync") + ": " + Fmt.Time(status?.LastSuccessUtc);

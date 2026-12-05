@@ -34,19 +34,27 @@ echo Installing to:   %INSTALLDIR%
 echo Data folder:     %DATADIR%
 echo.
 
-rem ---- stop the running service and close the dashboard so files can be replaced
-sc.exe query "%SERVICE%" >nul 2>&1
-if not errorlevel 1 (
-    echo Stopping the running service...
-    sc.exe stop "%SERVICE%" >nul 2>&1
-    call :wait_stopped
-)
+rem ---- close the dashboard (wherever it was started from) and stop the service, so that
+rem      every file can be replaced. The dashboard goes first: its connection to the service
+rem      can delay the service's stop.
 tasklist /fi "imagename eq ZteTrafficMonitor.exe" 2>nul | find /i "ZteTrafficMonitor.exe" >nul
 if not errorlevel 1 (
     echo Closing the dashboard...
     taskkill /im ZteTrafficMonitor.exe >nul 2>&1
     timeout /t 3 /nobreak >nul
     taskkill /im ZteTrafficMonitor.exe /f >nul 2>&1
+)
+sc.exe query "%SERVICE%" >nul 2>&1
+if not errorlevel 1 (
+    echo Stopping the running service...
+    sc.exe stop "%SERVICE%" >nul 2>&1
+    call :wait_stopped
+)
+tasklist /fi "imagename eq ZteTrafficMonitor.Service.exe" 2>nul | find /i "ZteTrafficMonitor.Service.exe" >nul
+if not errorlevel 1 (
+    echo The service did not stop in time; ending it so it can be replaced...
+    taskkill /im ZteTrafficMonitor.Service.exe /f >nul 2>&1
+    timeout /t 2 /nobreak >nul
 )
 
 rem ---- safety copy of the existing history before the upgrade (never deleted automatically)
@@ -55,9 +63,21 @@ for /f "usebackq delims=" %%t in (`powershell -NoProfile -Command "Get-Date -For
 if exist "%DATADIR%\data\traffic.db" call :backup_history
 
 rem ---- program files
-robocopy "%SRC%" "%INSTALLDIR%" /MIR /R:2 /W:2 /NFL /NDL /NJH /NJS /NP >nul
+robocopy "%SRC%" "%INSTALLDIR%" /MIR /R:5 /W:2 /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 (
-    echo Copying the program files failed.
+    echo Copying the program files failed - a file is probably still in use.
+    echo Close ZTE Traffic Monitor everywhere, then run Install.bat again.
+    goto :fail
+)
+
+rem ---- make sure the NEW program is in place (a file still in use would keep the old one)
+set "NEWVER=?"
+set "INSTVER=?"
+for /f "usebackq delims=" %%v in (`powershell -NoProfile -Command "(Get-Item -LiteralPath '%SRC%\ZteTrafficMonitor.Service.exe').VersionInfo.ProductVersion"`) do set "NEWVER=%%v"
+for /f "usebackq delims=" %%v in (`powershell -NoProfile -Command "(Get-Item -LiteralPath '%INSTALLDIR%\ZteTrafficMonitor.Service.exe').VersionInfo.ProductVersion"`) do set "INSTVER=%%v"
+if not "%NEWVER%"=="%INSTVER%" (
+    echo The monitoring service was NOT updated: installed %INSTVER%, this package %NEWVER%.
+    echo Close ZTE Traffic Monitor everywhere, then run Install.bat again.
     goto :fail
 )
 for %%F in (Uninstall.bat Run.bat Diagnose.bat README.md SECURITY.md LICENSE) do (
@@ -117,7 +137,7 @@ sc.exe query "%SERVICE%" | find /i "RUNNING" >nul
 if errorlevel 1 (
     echo Warning: the service did not report RUNNING yet. Check "%DATADIR%\logs".
 ) else (
-    echo The monitoring service is running.
+    echo The monitoring service is running ^(version %PKGVER%^).
 )
 
 echo.
@@ -140,7 +160,7 @@ echo Existing history backed up to backups\pre-upgrade-%STAMP%.db
 exit /b 0
 
 :wait_stopped
-for /l %%i in (1,1,20) do (
+for /l %%i in (1,1,60) do (
     sc.exe query "%SERVICE%" | find /i "STOPPED" >nul && exit /b 0
     timeout /t 1 /nobreak >nul
 )

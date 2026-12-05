@@ -257,6 +257,12 @@ public partial class MainWindow : Window
                 _bannerAction = "start-service";
             }
         }
+        else if (s is not null && AppState.Portable is null && ServiceIsOutdated(s.ServiceVersion))
+        {
+            // An update that replaced the dashboard but not the service leaves the old service
+            // running: its behaviour no longer matches what this window shows and explains.
+            text = Loc.F("Banner_ServiceOutdated", s.ServiceVersion, AppInfo.BuildVersion);
+        }
         else if (s is not null && !s.CredentialsConfigured)
         {
             text = Loc.T("Banner_NoCredentials");
@@ -291,6 +297,12 @@ public partial class MainWindow : Window
         BannerAction.Content = action ?? string.Empty;
         BannerAction.Visibility = action is null ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    /// <summary>True when the running service was built from a different commit than this window.</summary>
+    public static bool ServiceIsOutdated(string? serviceVersion) =>
+        !string.IsNullOrEmpty(serviceVersion)
+        && AppInfo.BuildVersion.Contains('+', StringComparison.Ordinal)
+        && !string.Equals(serviceVersion, AppInfo.BuildVersion, StringComparison.OrdinalIgnoreCase);
 
     private async void BannerAction_Click(object sender, RoutedEventArgs e)
     {
